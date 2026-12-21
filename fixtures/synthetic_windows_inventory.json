@@ -1,0 +1,25 @@
+{
+  "schema": "bluemoon-sentinel-windows-inventory-v1",
+  "captured_utc": "2026-09-04T10:00:00Z",
+  "windows": {
+    "caption": "Microsoft Windows 11 Enterprise Evaluation (Synthetic Fixture)",
+    "version": "10.0.22000",
+    "build_number": "22000",
+    "architecture": "64-bit",
+    "recent_hotfixes": [
+      {
+        "hotfix_id": "KB5041585",
+        "installed_on": "2026-08-14"
+      }
+    ]
+  },
+  "browsers": [
+    {
+      "filename": "chrome.exe",
+      "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "version": "152.0.7977.60",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "signature_status": "Valid"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "bluemoon-sentinel-patch-baselines-v1",
+  "last_verified_utc": "2026-12-22T00:00:00Z",
+  "vulnerabilities": {
+    "CVE-2026-85046": {
+      "title": "V8 JIT Inline Array.prototype.sort Type Confusion",
+      "product": "Google Chrome / Chromium V8",
+      "category": "Type Confusion (CWE-843)",
+      "severity_rating": "High (8.8)",
+      "advisory_date": "2026-09-03",
+      "fixed_browser_versions": {
+        "Google Chrome": {
+          "Darwin": "152.0.7977.83",
+          "Windows": "152.0.7977.83",
+          "Linux": "152.0.7977.82"
+        }
+      },
+      "upstream_patch": {
+        "repository": "https://github.com/v8/v8",
+        "commit_sha": "e0562d87ad9c17042b581582c99237d798572e67",
+        "chromium_issue": "542403045",
+        "expected_files": [
+          "src/compiler/js-call-reducer.cc",
+          "src/maglev/maglev-graph-builder.cc",
+          "test/mjsunit/regress/regress-crbug-542403045.js"
+        ]
+      },
+      "source_url": "https://github.com/v8/v8/commit/e0562d87ad9c17042b581582c99237d798572e67",
+      "confidence": "High confidence"
+    },
+    "CVE-2026-87491": {
+      "title": "V8 WasmGetOwnProperty Side-Effect Mismatch / Sandbox Escape",
+      "product": "Google Chrome / Chromium V8 WebAssembly",
+      "category": "Memory Buffer Errors (CWE-787)",
+      "severity_rating": "High (8.8)",
+      "advisory_date": "2026-09-08",
+      "fixed_browser_versions": {
+        "Google Chrome": {
+          "Darwin": "153.0.8010.36",
+          "Windows": "153.0.8010.36",
+          "Linux": "153.0.8010.36"
+        }
+      },
+      "upstream_patch": {
+        "repository": "https://github.com/v8/v8",
+        "commit_sha": "36079c36283aaf3d0cee0797e46ddc278988f7f2",
+        "chromium_issue": "543557673",
+        "expected_files": [
+          "src/builtins/builtins-definitions.h",
+          "src/builtins/builtins-wasm-gen.cc",
+          "src/builtins/wasm.tq",
+          "src/compiler/turboshaft/builtin-call-descriptors.h",
+          "src/wasm/baseline/liftoff-compiler.cc",
+          "src/wasm/turboshaft-graph-interface.cc",
+          "test/mjsunit/sandbox/regress/regress-543557673.js"
+        ]
+      },
+      "source_url": "https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2",
+      "confidence": "High confidence"
+    },
+    "CVE-2026-85880": {
+      "title": "Windows ALPC Heap-Based Buffer Overflow Privilege Escalation",
+      "product": "Microsoft Windows ALPC Subsystem",
+      "category": "Memory Buffer Errors (CWE-122)",
+      "severity_rating": "High (7.8)",
+      "advisory_date": "2026-09-08",
+      "supported_os": "Windows",
+      "verified_september_2026_kbs": [
+        "KB5122876",
+        "KB5122878",
+        "KB5122882",
+        "KB5123065",
+        "KB5123066",
+        "KB5123099"
+      ],
+      "observed_kit_targeted_builds_note": [
+        "17763",
+        "19041",
+        "19042",
+        "19043",
+        "19044",
+        "19045",
+        "20348",
+        "22000"
+      ],
+      "evaluation_policy": "OS major build numbers alone never establish vulnerability; explicit cumulative update KB or vendor UBR verification against MSRC advisory tables is required.",
+      "source_url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880",
+      "confidence": "High confidence"
+    }
+  }
+}

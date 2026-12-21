@@ -1,0 +1,10 @@
+[project]
+name = "bluemoon-sentinel"
+version = "1.0.0"
+description = "Browser-to-Windows Security Research & Defensive Detection Toolkit"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["reference", ".venv", ".git", "__pycache__"]

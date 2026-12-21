@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Events>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Sysmon" Guid="{5770385F-C22A-43E0-BF4C-06F5698FFBD9}" />
+      <EventID>1</EventID>
+      <EventRecordID>2001</EventRecordID>
+      <Computer>LAB-WIN11-02</Computer>
+    </System>
+    <EventData>
+      <Data Name="UtcTime">2026-09-03 14:20:00.125</Data>
+      <Data Name="ProcessGuid">{30000000-0000-0000-0000-000000000002}</Data>
+      <Data Name="ProcessId">6100</Data>
+      <Data Name="Image">C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe</Data>
+      <Data Name="CommandLine">"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=gpu-process</Data>
+      <Data Name="User">LAB\Analyst</Data>
+      <Data Name="IntegrityLevel">Low</Data>
+      <Data Name="ParentProcessGuid">{30000000-0000-0000-0000-000000000001}</Data>
+      <Data Name="ParentProcessId">6000</Data>
+      <Data Name="ParentImage">C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe</Data>
+      <Data Name="ParentCommandLine">"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"</Data>
+    </EventData>
+  </Event>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Sysmon" Guid="{5770385F-C22A-43E0-BF4C-06F5698FFBD9}" />
+      <EventID>1</EventID>
+      <EventRecordID>2002</EventRecordID>
+      <Computer>LAB-WIN11-02</Computer>
+    </System>
+    <EventData>
+      <Data Name="UtcTime">2026-09-03 14:20:18.400</Data>
+      <Data Name="ProcessGuid">{30000000-0000-0000-0000-000000000009}</Data>
+      <Data Name="ProcessId">6480</Data>
+      <Data Name="Image">C:\Windows\System32\curl.exe</Data>
+      <Data Name="CommandLine">curl.exe https://example.invalid/synthetic-artifact.bin -o C:\Temp\test.tmp</Data>
+      <Data Name="User">LAB\Analyst</Data>
+      <Data Name="IntegrityLevel">Medium</Data>
+      <Data Name="ParentProcessGuid">{30000000-0000-0000-0000-000000000001}</Data>
+      <Data Name="ParentProcessId">6000</Data>
+      <Data Name="ParentImage">C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe</Data>
+      <Data Name="ParentCommandLine">"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"</Data>
+    </EventData>
+  </Event>
+</Events>

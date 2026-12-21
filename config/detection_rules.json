@@ -1,0 +1,94 @@
+{
+  "schema": "bluemoon-sentinel-detection-rules-v1",
+  "correlation_window_seconds": 120,
+  "rules": [
+    {
+      "id": "BM-DET-001",
+      "name": "Browser Spawning Command Interpreter",
+      "enabled": true,
+      "tactic": "Execution",
+      "severity": "high",
+      "confidence": "medium",
+      "description": "Detects a Chromium-family browser process directly spawning an interactive or script command interpreter.",
+      "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
+      "child_images": ["cmd.exe", "powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe"],
+      "require_parent_cmdline_substrings": [],
+      "command_keywords": [],
+      "integrity_levels": [],
+      "users": [],
+      "correlate_descendant_network": true,
+      "descendant_images": ["curl.exe", "bitsadmin.exe", "certutil.exe", "powershell.exe", "pwsh.exe"],
+      "network_indicators": ["http://", "https://", "invoke-webrequest", "start-bitstransfer", "downloadfile("],
+      "false_positives": [
+        "Registered Chrome Native Messaging host scripts used by enterprise extensions or password managers.",
+        "Automated Selenium, Playwright, or WebDriver test harnesses invoking local helper scripts."
+      ]
+    },
+    {
+      "id": "BM-DET-002",
+      "name": "Browser Direct Transfer Utility Invocation",
+      "enabled": true,
+      "tactic": "Execution",
+      "severity": "high",
+      "confidence": "medium",
+      "description": "Detects a browser process directly invoking native OS file-transfer utilities with network retrieval indicators.",
+      "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
+      "child_images": ["curl.exe", "bitsadmin.exe", "certutil.exe"],
+      "require_parent_cmdline_substrings": [],
+      "command_keywords": ["http://", "https://", "-urlcache"],
+      "integrity_levels": [],
+      "users": [],
+      "correlate_descendant_network": false,
+      "descendant_images": [],
+      "network_indicators": [],
+      "false_positives": [
+        "Custom developer URI protocol handlers delegating downloads to external CLI tools."
+      ]
+    },
+    {
+      "id": "BM-DET-003",
+      "name": "Sandboxed Renderer Spawning Non-Browser Process",
+      "enabled": true,
+      "tactic": "Privilege Escalation",
+      "severity": "critical",
+      "confidence": "high",
+      "description": "Detects a process whose parent is explicitly a Chromium renderer (--type=renderer) spawning an external executable, indicating a renderer sandbox boundary violation.",
+      "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
+      "exclude_child_images": ["chrome.exe", "msedge.exe", "brave.exe", "crashpad_handler.exe"],
+      "child_images": [],
+      "require_parent_cmdline_substrings": ["--type=renderer"],
+      "command_keywords": [],
+      "integrity_levels": [],
+      "users": [],
+      "correlate_descendant_network": false,
+      "descendant_images": [],
+      "network_indicators": [],
+      "false_positives": [
+        "Developer debugging sessions explicitly launched with the --no-sandbox flag."
+      ]
+    },
+    {
+      "id": "BM-DET-004",
+      "name": "Browser Child Executing at Elevated or SYSTEM Context",
+      "enabled": true,
+      "tactic": "Privilege Escalation",
+      "severity": "critical",
+      "confidence": "high",
+      "description": "Detects a non-updater child process of a standard user browser running under SYSTEM or High integrity.",
+      "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
+      "exclude_child_images": ["googleupdate.exe", "microsoftedgeupdate.exe", "braveupdate.exe", "elevation_service.exe"],
+      "child_images": [],
+      "require_parent_cmdline_substrings": [],
+      "command_keywords": [],
+      "integrity_levels": ["system", "high"],
+      "users": ["nt authority\\system"],
+      "correlate_descendant_network": false,
+      "descendant_images": [],
+      "network_indicators": [],
+      "false_positives": [
+        "Administrative browser sessions explicitly launched with Run as Administrator.",
+        "Vendor browser elevation helper services not present in the exclusion list."
+      ]
+    }
+  ]
+}

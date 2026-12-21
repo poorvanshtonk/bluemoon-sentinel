@@ -1,0 +1,66 @@
+{
+  "schema": "bluemoon-sentinel-evidence-manifest-v1",
+  "created_utc": "2026-12-21T20:38:53Z",
+  "items": [
+    {
+      "evidence_id": "EVID-001",
+      "label": "patch_baselines.json",
+      "display_path": "config/patch_baselines.json",
+      "origin": "verified_vendor_patch_baseline_config",
+      "epistemic_category": "A_PUBLIC_FACT",
+      "collected_utc": "2026-12-21T20:38:53Z",
+      "sha256": "b3e232fa656c832bde814d6f11710c69c88724fe59f57e101c37750e76c42923",
+      "size_bytes": 3316,
+      "redacted": true,
+      "notes": "Configured Chromium and MSRC patch baselines"
+    },
+    {
+      "evidence_id": "EVID-002",
+      "label": "detection_rules.json",
+      "display_path": "config/detection_rules.json",
+      "origin": "defensive_behavioral_rule_config",
+      "epistemic_category": "C_TECHNICAL_INTERPRETATION",
+      "collected_utc": "2026-12-21T20:38:53Z",
+      "sha256": "1ddbfdc41b43894198a18012961d90cd55d0ba8fbf2e7d4641b12f34b8393ed5",
+      "size_bytes": 4143,
+      "redacted": true,
+      "notes": "Configurable Sysmon Event ID 1 behavioral detection rules"
+    },
+    {
+      "evidence_id": "EVID-003",
+      "label": "synthetic_windows_inventory.json",
+      "display_path": "fixtures/synthetic_windows_inventory.json",
+      "origin": "offline_windows_inventory_fixture",
+      "epistemic_category": "B_REPRODUCED_OBSERVATION",
+      "collected_utc": "2026-12-21T20:38:53Z",
+      "sha256": "6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b",
+      "size_bytes": 699,
+      "redacted": true,
+      "notes": "Offline Windows build and browser inventory input"
+    },
+    {
+      "evidence_id": "EVID-004",
+      "label": "synthetic_events.json",
+      "display_path": "fixtures/synthetic_events.json",
+      "origin": "synthetic_sysmon_telemetry_fixture",
+      "epistemic_category": "B_REPRODUCED_OBSERVATION",
+      "collected_utc": "2026-12-21T20:38:53Z",
+      "sha256": "8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72",
+      "size_bytes": 3979,
+      "redacted": true,
+      "notes": "Parsed 6 offline event records"
+    },
+    {
+      "evidence_id": "EVID-005",
+      "label": "synthetic_events.xml",
+      "display_path": "fixtures/synthetic_events.xml",
+      "origin": "synthetic_sysmon_telemetry_fixture",
+      "epistemic_category": "B_REPRODUCED_OBSERVATION",
+      "collected_utc": "2026-12-21T20:38:53Z",
+      "sha256": "62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1",
+      "size_bytes": 2347,
+      "redacted": true,
+      "notes": "Parsed 2 offline event records"
+    }
+  ]
+}

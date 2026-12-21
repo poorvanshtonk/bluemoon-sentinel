@@ -1,0 +1,3 @@
+# BlueMoon Sentinel uses only the Python 3.11+ standard library at runtime.
+# pytest is optional and used solely as an alternative test runner alongside unittest.
+pytest>=8.0.0

@@ -1,0 +1,91 @@
+"""Tests for Module D (Evidence Management) and Module E (Report Generator & CLI)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from src.evidence import EvidenceStore, compute_sha256, redact_text
+from src.main import main as cli_main
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+FIXTURES_DIR = REPO_ROOT / "fixtures"
+
+
+class EvidenceAndReportTests(unittest.TestCase):
+    def test_sha256_and_missing_file_rejection(self) -> None:
+        with TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "artifact.txt"
+            sample.write_text("bluemoon-sentinel-verification", encoding="utf-8")
+            digest = compute_sha256(sample)
+            self.assertEqual(len(digest), 64)
+
+            store = EvidenceStore()
+            item = store.register_file(sample, origin="unit_test", epistemic_category="B_REPRODUCED_OBSERVATION")
+            self.assertEqual(item.sha256, digest)
+
+            with self.assertRaises(FileNotFoundError):
+                store.register_file(Path(tmp) / "nonexistent.bin", origin="unit_test")
+
+    def test_sensitive_data_redaction_preserves_windows_system_paths_and_accounts(self) -> None:
+        raw = (
+            "Path /Users/jdoe/secret.txt and C:\\Users\\Alice\\AppData\\Local "
+            "run by CORP\\AliceSmith with token=supersecret123 email alice@corp.example "
+            "from C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe "
+            "spawning C:\\Windows\\System32\\cmd.exe as NT AUTHORITY\\SYSTEM and LAB\\Analyst"
+        )
+        scrubbed = redact_text(raw)
+        self.assertNotIn("jdoe", scrubbed)
+        self.assertNotIn("AliceSmith", scrubbed)
+        self.assertNotIn("supersecret123", scrubbed)
+        self.assertNotIn("alice@corp.example", scrubbed)
+        self.assertIn("/Users/[REDACTED_USER]/secret.txt", scrubbed)
+        self.assertIn(r"C:\Users\[REDACTED_USER]\AppData\Local", scrubbed)
+        self.assertIn(r"CORP\[REDACTED_USER]", scrubbed)
+        self.assertIn(r"C:\Program Files\Google\Chrome\Application\chrome.exe", scrubbed)
+        self.assertIn(r"C:\Windows\System32\cmd.exe", scrubbed)
+        self.assertIn(r"NT AUTHORITY\SYSTEM", scrubbed)
+        self.assertIn(r"LAB\Analyst", scrubbed)
+
+    def test_full_cli_pipeline_generates_json_markdown_and_manifest(self) -> None:
+        with TemporaryDirectory() as tmp:
+            json_report = Path(tmp) / "report.json"
+            md_report = Path(tmp) / "report.md"
+            manifest = Path(tmp) / "manifest.json"
+
+            rc = cli_main(
+                [
+                    "run",
+                    "--telemetry",
+                    str(FIXTURES_DIR / "synthetic_events.json"),
+                    str(FIXTURES_DIR / "synthetic_events.xml"),
+                    "--windows-inventory",
+                    str(FIXTURES_DIR / "synthetic_windows_inventory.json"),
+                    "--json-out",
+                    str(json_report),
+                    "--md-out",
+                    str(md_report),
+                    "--manifest-out",
+                    str(manifest),
+                ]
+            )
+            self.assertEqual(rc, 0)
+            self.assertTrue(json_report.is_file())
+            self.assertTrue(md_report.is_file())
+            self.assertTrue(manifest.is_file())
+
+            parsed = json.loads(json_report.read_text(encoding="utf-8"))
+            self.assertEqual(parsed["schema"], "bluemoon-sentinel-security-report-v1")
+            self.assertGreaterEqual(parsed["detection_summary"]["total_findings"], 4)
+            self.assertEqual(len(parsed["evidence_manifest"]["items"]), 5)
+
+            md_text = md_report.read_text(encoding="utf-8")
+            self.assertIn("CVE-2026-85046", md_text)
+            self.assertIn("CVE-2026-87491", md_text)
+            self.assertIn("CVE-2026-85880", md_text)
+            self.assertIn("BM-DET-003", md_text)
+
+
+if __name__ == "__main__":
+    unittest.main()

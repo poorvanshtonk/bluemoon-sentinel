@@ -1,0 +1,34 @@
+# Virtual environments & Python bytecode
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Confidential / local-only assignment & nested reference repo
+reference/
+docs/BlueMoon_Assignment.pdf
+
+# Sensitive / raw local logs & private artifacts
+*.log
+*.evtx
+*.dmp
+*.raw.json
+*.raw.xml
+*.unredacted.*
+evidence/raw/
+evidence/local_*
+reports/local_*
+.env
+*.pem
+*.key
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

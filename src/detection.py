@@ -1,20 +1,31 @@
 """Module C — Detection Engine.
 
 Evaluates normalized Sysmon process-creation telemetry against transparent,
-configurable JSON rules with severity, confidence, explanations, and explicit
-false-positive considerations.
+configurable JSON rules with severity, confidence, explanations, blind spots,
+investigation steps, and explicit false-positive considerations.
 """
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 from src.telemetry import ProcessEvent
 
+MAX_RULES_BYTES = 5 * 1024 * 1024
 VALID_SEVERITIES = {"low", "medium", "high", "critical"}
 VALID_CONFIDENCES = {"low", "medium", "high"}
+ZERO_GUID_RE = re.compile(r"^\{?0+(?:-0+)*\}?$")
+
+
+def is_meaningful_guid(guid: str) -> bool:
+    """Return True if guid is non-empty and not an all-zero placeholder Sysmon GUID."""
+    cleaned = str(guid or "").strip()
+    if not cleaned:
+        return False
+    return ZERO_GUID_RE.match(cleaned) is None
 
 
 def time_near(parent: ProcessEvent, child: ProcessEvent, max_seconds: int = 120) -> bool:
@@ -44,9 +55,12 @@ class DetectionFinding:
     user: str
     integrity_level: str
     process_guid: str
+    objective: str = ""
     explanation: list[str] = field(default_factory=list)
     correlated_guids: list[str] = field(default_factory=list)
     false_positives: list[str] = field(default_factory=list)
+    blind_spots: list[str] = field(default_factory=list)
+    investigation_steps: list[str] = field(default_factory=list)
     cve_exploitation_proven: bool = False
 
     def to_dict(self) -> dict[str, Any]:
@@ -55,9 +69,18 @@ class DetectionFinding:
 
 def load_detection_rules(config_path: str | Path) -> dict[str, Any]:
     path = Path(config_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Detection rules file not found: {path}")
+    if path.stat().st_size > MAX_RULES_BYTES:
+        raise ValueError(f"Detection rules file exceeds {MAX_RULES_BYTES} bytes safety threshold")
+
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
         raise ValueError("Detection configuration must contain a 'rules' list")
+
+    raw_window = data.get("correlation_window_seconds", 120)
+    if isinstance(raw_window, bool) or not isinstance(raw_window, int) or not (1 <= raw_window <= 86400):
+        raise ValueError("correlation_window_seconds must be an integer between 1 and 86400")
 
     for rule in data["rules"]:
         if not isinstance(rule, dict) or not rule.get("id") or not rule.get("name"):
@@ -83,6 +106,8 @@ def evaluate_detections(
     """Run all enabled rules against normalized process creation events."""
     proc_events = [ev for ev in events if ev.event_id == 1]
     window_sec = int(rules_config.get("correlation_window_seconds", 120))
+    if window_sec < 1:
+        raise ValueError("correlation_window_seconds must be positive")
     rules = rules_config.get("rules", [])
     findings: list[DetectionFinding] = []
     seq = 1
@@ -144,10 +169,10 @@ def evaluate_detections(
             if rule_users and ev.user.lower() in rule_users:
                 reasons.append(f"Child executed under privileged account '{ev.user}'.")
 
-            correlated: list[str] = [ev.process_guid] if ev.process_guid else []
+            correlated: list[str] = [ev.process_guid] if is_meaningful_guid(ev.process_guid) else []
             confidence = str(rule.get("confidence", "medium")).lower()
 
-            if rule.get("correlate_descendant_network") and ev.process_guid:
+            if rule.get("correlate_descendant_network"):
                 desc_allow = {str(x).lower() for x in rule.get("descendant_images", [])}
                 net_ind = [str(x) for x in rule.get("network_indicators", [])]
                 direct_net = _contains_any(ev.command_line, net_ind)
@@ -157,24 +182,27 @@ def evaluate_detections(
                     )
                     confidence = "high"
 
-                for candidate in proc_events:
-                    if candidate is ev or not candidate.parent_process_guid:
-                        continue
-                    if candidate.parent_process_guid.lower() != ev.process_guid.lower():
-                        continue
-                    if not time_near(ev, candidate, max_seconds=window_sec):
-                        continue
-                    if desc_allow and candidate.image_name not in desc_allow:
-                        continue
-                    desc_net = _contains_any(candidate.command_line, net_ind)
-                    if desc_net:
-                        reasons.append(
-                            f"Correlated descendant '{candidate.image_name}' ({candidate.process_guid}) "
-                            f"within {window_sec}s invoked network indicator(s): {', '.join(desc_net)}."
-                        )
-                        if candidate.process_guid and candidate.process_guid not in correlated:
-                            correlated.append(candidate.process_guid)
-                        confidence = "high"
+                if is_meaningful_guid(ev.process_guid):
+                    for candidate in proc_events:
+                        if candidate is ev or not is_meaningful_guid(candidate.parent_process_guid):
+                            continue
+                        if ev.computer and candidate.computer and ev.computer.lower() != candidate.computer.lower():
+                            continue
+                        if candidate.parent_process_guid.strip().lower() != ev.process_guid.strip().lower():
+                            continue
+                        if not time_near(ev, candidate, max_seconds=window_sec):
+                            continue
+                        if desc_allow and candidate.image_name not in desc_allow:
+                            continue
+                        desc_net = _contains_any(candidate.command_line, net_ind)
+                        if desc_net:
+                            reasons.append(
+                                f"Correlated descendant '{candidate.image_name}' ({candidate.process_guid}) "
+                                f"within {window_sec}s invoked network indicator(s): {', '.join(desc_net)}."
+                            )
+                            if is_meaningful_guid(candidate.process_guid) and candidate.process_guid not in correlated:
+                                correlated.append(candidate.process_guid)
+                            confidence = "high"
 
             findings.append(
                 DetectionFinding(
@@ -193,9 +221,12 @@ def evaluate_detections(
                     user=ev.user,
                     integrity_level=ev.integrity_level,
                     process_guid=ev.process_guid,
+                    objective=str(rule.get("objective", rule.get("description", ""))),
                     explanation=reasons,
                     correlated_guids=correlated,
                     false_positives=[str(fp) for fp in rule.get("false_positives", [])],
+                    blind_spots=[str(bs) for bs in rule.get("blind_spots", [])],
+                    investigation_steps=[str(st) for st in rule.get("investigation_steps", [])],
                     cve_exploitation_proven=False,
                 )
             )

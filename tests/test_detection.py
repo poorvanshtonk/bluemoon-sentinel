@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from src.detection import evaluate_detections, load_detection_rules, time_near
+from src.detection import evaluate_detections, is_meaningful_guid, load_detection_rules, time_near
 from src.telemetry import ProcessEvent, load_telemetry_file
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -29,11 +29,12 @@ class DetectionEngineTests(unittest.TestCase):
         ts: str = "2026-09-02T12:00:00Z",
         user: str = r"LAB\Analyst",
         il: str = "Medium",
+        computer: str = "LAB-HOST",
     ) -> ProcessEvent:
         return ProcessEvent(
             event_id=1,
             timestamp_utc=ts,
-            computer="LAB-HOST",
+            computer=computer,
             image=image,
             parent_image=parent_image,
             command_line=cmd,
@@ -79,7 +80,42 @@ class DetectionEngineTests(unittest.TestCase):
         self.assertEqual(len(bm001), 1)
         self.assertEqual(bm001[0].confidence, "high")
         self.assertIn("{CURL-1}", bm001[0].correlated_guids)
+        self.assertTrue(len(bm001[0].blind_spots) > 0)
+        self.assertTrue(len(bm001[0].investigation_steps) > 0)
         self.assertFalse(bm001[0].cve_exploitation_proven)
+
+    def test_null_guid_and_cross_host_events_do_not_falsely_correlate(self) -> None:
+        zero_guid = "{00000000-0000-0000-0000-000000000000}"
+        self.assertFalse(is_meaningful_guid(zero_guid))
+        self.assertFalse(is_meaningful_guid(""))
+        self.assertTrue(is_meaningful_guid("{20000000-0000-0000-0000-000000000030}"))
+
+        shell_zero = self._make_event(guid=zero_guid, ts="2026-09-02T12:00:00Z")
+        unrelated_curl_zero = self._make_event(
+            image=r"C:\Windows\System32\curl.exe",
+            parent_image=r"C:\Windows\System32\cmd.exe",
+            cmd="curl.exe https://example.invalid/unrelated",
+            guid="{CURL-Z}",
+            parent_guid=zero_guid,
+            ts="2026-09-02T12:00:05Z",
+        )
+        res_zero = [f for f in evaluate_detections([shell_zero, unrelated_curl_zero], self.rules_cfg) if f.rule_id == "BM-DET-001"]
+        self.assertEqual(res_zero[0].confidence, "medium")
+        self.assertNotIn("{CURL-Z}", res_zero[0].correlated_guids)
+
+        shell_host_a = self._make_event(guid="{SAME-GUID}", computer="HOST-A", ts="2026-09-02T12:00:00Z")
+        curl_host_b = self._make_event(
+            image=r"C:\Windows\System32\curl.exe",
+            parent_image=r"C:\Windows\System32\cmd.exe",
+            cmd="curl.exe https://example.invalid/other-host",
+            guid="{CURL-B}",
+            parent_guid="{SAME-GUID}",
+            computer="HOST-B",
+            ts="2026-09-02T12:00:05Z",
+        )
+        res_cross = [f for f in evaluate_detections([shell_host_a, curl_host_b], self.rules_cfg) if f.rule_id == "BM-DET-001"]
+        self.assertEqual(res_cross[0].confidence, "medium")
+        self.assertNotIn("{CURL-B}", res_cross[0].correlated_guids)
 
     def test_time_near_rejects_reverse_or_expired_timestamps(self) -> None:
         parent = self._make_event(ts="2026-09-02T12:05:00Z")
@@ -118,7 +154,7 @@ class DetectionEngineTests(unittest.TestCase):
         triggered_rules = {f.rule_id for f in findings}
         self.assertEqual(triggered_rules, {"BM-DET-001", "BM-DET-002", "BM-DET-003", "BM-DET-004"})
 
-    def test_invalid_rule_schema_rejected(self) -> None:
+    def test_invalid_rule_schema_and_window_rejected(self) -> None:
         with TemporaryDirectory() as tmp:
             bad_cfg = Path(tmp) / "bad_rules.json"
             bad_cfg.write_text(
@@ -127,6 +163,14 @@ class DetectionEngineTests(unittest.TestCase):
             )
             with self.assertRaises(ValueError):
                 load_detection_rules(bad_cfg)
+
+            bad_win = Path(tmp) / "bad_window.json"
+            bad_win.write_text(
+                json.dumps({"correlation_window_seconds": -5, "rules": []}),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                load_detection_rules(bad_win)
 
 
 if __name__ == "__main__":

@@ -145,8 +145,8 @@ def _strip_ns(tag: str) -> str:
 
 def parse_sysmon_xml(xml_text: str) -> list[ProcessEvent]:
     """Safely parse Sysmon XML event exports without external entity expansion."""
-    upper_head = xml_text[:4096].upper()
-    if "<!DOCTYPE" in upper_head or "<!ENTITY" in upper_head:
+    upper_xml = xml_text.upper()
+    if "<!DOCTYPE" in upper_xml or "<!ENTITY" in upper_xml:
         raise ValueError("XML DOCTYPE and ENTITY declarations are disallowed for safe offline parsing")
 
     try:

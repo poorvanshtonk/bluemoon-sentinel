@@ -73,10 +73,15 @@ class TelemetryParsingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_telemetry_file(big_path)
 
-    def test_rejects_xml_doctype_entity_expansion(self) -> None:
+    def test_rejects_xml_doctype_and_entity_even_past_4kb_padding(self) -> None:
         unsafe_xml = '<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe "test">]><Events></Events>'
         with self.assertRaises(ValueError):
             parse_sysmon_xml(unsafe_xml)
+
+        padded_unsafe_xml = '<?xml version="1.0"?>' + ("<!-- pad -->" * 600) + '<!DOCTYPE foo><Events></Events>'
+        self.assertGreater(len(padded_unsafe_xml), 4096)
+        with self.assertRaises(ValueError):
+            parse_sysmon_xml(padded_unsafe_xml)
 
     def test_rejects_malformed_json_and_xml(self) -> None:
         with TemporaryDirectory() as tmp:

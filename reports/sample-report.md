@@ -112,11 +112,11 @@ All evaluated configs and fixtures were hashed with SHA-256 and recorded in `evi
 
 | Evidence ID | Path | Epistemic Category | SHA-256 |
 | :--- | :--- | :--- | :--- |
-| `EVID-001` | `config/patch_baselines.json` | `A_PUBLIC_FACT` | `b3e232fa656c832bde814d6f11710c69c88724fe59f57e101c37750e76c42923` |
-| `EVID-002` | `config/detection_rules.json` | `C_TECHNICAL_INTERPRETATION` | `1ddbfdc41b43894198a18012961d90cd55d0ba8fbf2e7d4641b12f34b8393ed5` |
-| `EVID-003` | `fixtures/synthetic_windows_inventory.json` | `B_REPRODUCED_OBSERVATION` | `6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b` |
-| `EVID-004` | `fixtures/synthetic_events.json` | `B_REPRODUCED_OBSERVATION` | `8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72` |
-| `EVID-005` | `fixtures/synthetic_events.xml` | `B_REPRODUCED_OBSERVATION` | `62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1` |
+| `EVID-001` | `config/patch_baselines.json` | `A` (Directly verified evidence) | `dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3` |
+| `EVID-002` | `config/detection_rules.json` | `C` (Technical inference) | `5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8` |
+| `EVID-003` | `fixtures/synthetic_windows_inventory.json` | `B` (Independently corroborated evidence) | `6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b` |
+| `EVID-004` | `fixtures/synthetic_events.json` | `B` (Independently corroborated evidence) | `8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72` |
+| `EVID-005` | `fixtures/synthetic_events.xml` | `B` (Independently corroborated evidence) | `62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1` |
 
 *Interpretation Boundary:* These artifacts prove upstream patch structure, local Chrome baseline gap (`144.0.7559.97 < 153.0.8010.36`), and deterministic detection logic; they do **not** prove live CVE exploitation.
 
@@ -146,7 +146,7 @@ Every emitted `DetectionFinding` explicitly sets `cve_exploitation_proven: False
 ## 14. Patch Verification
 
 Remediation is verified safely without running exploits via `src/patch_audit.py`:
-- **Chromium:** Parses dotted release tuples and verifies `>= 152.0.7977.83` (`CVE-2026-85046`) and `>= 153.0.8010.36` (`CVE-2026-87491`). Malformed versions return `unknown_version_format`.
+- **Chromium:** Parses dotted release tuples and verifies `>= 152.0.7977.82` (`CVE-2026-85046`, `.82/.83` Windows/macOS rollout) and `>= 153.0.8010.36` (`CVE-2026-87491`, `.36/.37` Windows/macOS rollout). Malformed versions return `unknown_version_format`.
 - **Windows (`CVE-2026-85880`):** Checks installed hotfixes against verified September 2026 KBs (`KB5122876`, `KB5122882`, etc.). If no matching KB appears on build `22000`, the auditor returns `unknown_requires_kb_verification` rather than inferring vulnerability from the major OS build number alone.
 - **V8 Source Checkouts:** `verify_v8_commit_provenance()` validates commit SHAs and changed file sets in local `v8` Git repositories via read-only `git rev-parse` and `git diff-tree`.
 
@@ -154,11 +154,11 @@ Remediation is verified safely without running exploits via `src/patch_audit.py`
 
 ## 15. Regression Testing
 
-22 automated unit and integration tests across `tests/test_telemetry.py`, `tests/test_detection.py`, `tests/test_patch_audit.py`, and `tests/test_reports.py` validate:
-- JSON array, NDJSON, and Sysmon XML parsing (including 20 MiB size limits and `DOCTYPE`/`ENTITY` XXE blocking).
-- Positive detections for `BM-DET-001..004` and zero false alerts on benign fixtures (`notepad.exe`, `chrome.exe --type=renderer`, `GoogleUpdate.exe` as `SYSTEM`).
-- Dotted version comparison, conservative Windows KB logic, SHA-256 hashing, and path-safe PII redaction.
-- Verified with **22/22 passing** under both `python3 -m unittest discover -s tests -v` and `.venv/bin/pytest -v`.
+23 automated unit and integration tests across `tests/test_telemetry.py`, `tests/test_detection.py`, `tests/test_patch_audit.py`, and `tests/test_reports.py` validate:
+- JSON array, NDJSON, and Sysmon XML parsing (including 20 MiB size limits and full-buffer `DOCTYPE`/`ENTITY` XXE blocking).
+- Positive detections for `BM-DET-001..004`, null-GUID/cross-host correlation guards, and zero false alerts on benign fixtures (`notepad.exe`, `chrome.exe --type=renderer`, `GoogleUpdate.exe` as `SYSTEM`).
+- Dotted version comparison, three-CVE version intersection, conservative Windows KB logic, SHA-256 hashing, and path-safe PII/Bearer redaction.
+- Verified with **23/23 passing** under both `python3 -m unittest discover -s tests -v` and `.venv/bin/pytest -v`.
 
 ---
 

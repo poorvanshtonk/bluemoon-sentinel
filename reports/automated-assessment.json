@@ -1,8 +1,8 @@
 {
   "schema": "bluemoon-sentinel-security-report-v1",
-  "generated_utc": "2026-12-21T20:38:53Z",
+  "generated_utc": "2026-12-22T18:59:27Z",
   "toolkit": "BlueMoon Sentinel \u2014 Browser-to-Windows Security Research & Detection Toolkit",
-  "epistemic_notice": "Distinguishes (A) publicly documented facts, (B) independently reproduced offline/read-only observations, (C) technical interpretations, and (D) unverified hypotheses. Behavioral telemetry detections never prove in-memory CVE exploitation on their own.",
+  "epistemic_notice": "Classifications: (A) Directly verified evidence, (B) Independently corroborated evidence, (C) Technical inference, (D) Unverified hypothesis. Synthetic or behavioral telemetry detections indicate suspicious process lineage only and never prove in-memory CVE exploitation.",
   "vulnerability_baselines": [
     {
       "cve_id": "CVE-2026-85046",
@@ -12,6 +12,7 @@
       "severity_rating": "High (8.8)",
       "advisory_date": "2026-09-03",
       "confidence": "High confidence",
+      "advisory_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_01882797386.html",
       "source_url": "https://github.com/v8/v8/commit/e0562d87ad9c17042b581582c99237d798572e67"
     },
     {
@@ -19,9 +20,10 @@
       "title": "V8 WasmGetOwnProperty Side-Effect Mismatch / Sandbox Escape",
       "product": "Google Chrome / Chromium V8 WebAssembly",
       "category": "Memory Buffer Errors (CWE-787)",
-      "severity_rating": "High (8.8)",
+      "severity_rating": "Medium (Chromium) / High (8.8 NVD)",
       "advisory_date": "2026-09-08",
       "confidence": "High confidence",
+      "advisory_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_0808145027.html",
       "source_url": "https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2"
     },
     {
@@ -32,12 +34,13 @@
       "severity_rating": "High (7.8)",
       "advisory_date": "2026-09-08",
       "confidence": "High confidence",
+      "advisory_url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880",
       "source_url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880"
     }
   ],
   "patch_audit": {
     "schema": "bluemoon-sentinel-patch-audit-v1",
-    "collected_utc": "2026-12-21T20:38:53Z",
+    "collected_utc": "2026-12-22T18:59:27Z",
     "host_os": {
       "system": "Darwin",
       "release": "27.2.0",
@@ -45,7 +48,7 @@
       "machine": "arm64",
       "python_version": "3.15.2",
       "source": "python.platform.mac_ver",
-      "collected_utc": "2026-12-21T20:38:53Z",
+      "collected_utc": "2026-12-22T18:59:27Z",
       "macos_version": "27.2.1"
     },
     "browsers": [
@@ -54,7 +57,7 @@
         "version": "144.0.7559.97",
         "path": "/Applications/Google Chrome.app",
         "source": "macos_bundle_info_plist",
-        "collected_utc": "2026-12-21T20:38:53Z"
+        "collected_utc": "2026-12-22T18:59:27Z"
       }
     ],
     "assessments": [
@@ -63,12 +66,12 @@
         "component": "Google Chrome / Chromium V8",
         "target_scope": "local_host",
         "observed_version": "144.0.7559.97",
-        "required_baseline": "152.0.7977.83",
+        "required_baseline": "152.0.7977.82",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 144.0.7559.97 is older than verified fixed release 152.0.7977.83 (2026-09-03).",
-        "source_url": "https://github.com/v8/v8/commit/e0562d87ad9c17042b581582c99237d798572e67",
-        "assessed_utc": "2026-12-21T20:38:53Z"
+        "rationale": "Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).",
+        "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_01882797386.html",
+        "assessed_utc": "2026-12-22T18:59:27Z"
       },
       {
         "cve_id": "CVE-2026-87491",
@@ -78,9 +81,9 @@
         "required_baseline": "153.0.8010.36",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 144.0.7559.97 is older than verified fixed release 153.0.8010.36 (2026-09-08).",
-        "source_url": "https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2",
-        "assessed_utc": "2026-12-21T20:38:53Z"
+        "rationale": "Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).",
+        "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_0808145027.html",
+        "assessed_utc": "2026-12-22T18:59:27Z"
       },
       {
         "cve_id": "CVE-2026-85880",
@@ -92,19 +95,19 @@
         "confidence": "High confidence",
         "rationale": "Local host runs Darwin; Windows ALPC kernel vulnerability CVE-2026-85880 applies only to Microsoft Windows systems.",
         "source_url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880",
-        "assessed_utc": "2026-12-21T20:38:53Z"
+        "assessed_utc": "2026-12-22T18:59:27Z"
       },
       {
         "cve_id": "CVE-2026-85046",
         "component": "Google Chrome / Chromium V8",
         "target_scope": "offline_windows_inventory",
         "observed_version": "152.0.7977.60",
-        "required_baseline": "152.0.7977.83",
+        "required_baseline": "152.0.7977.82",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 152.0.7977.60 is older than verified fixed release 152.0.7977.83 (2026-09-03).",
-        "source_url": "https://github.com/v8/v8/commit/e0562d87ad9c17042b581582c99237d798572e67",
-        "assessed_utc": "2026-12-21T20:38:53Z"
+        "rationale": "Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).",
+        "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_01882797386.html",
+        "assessed_utc": "2026-12-22T18:59:27Z"
       },
       {
         "cve_id": "CVE-2026-87491",
@@ -114,9 +117,9 @@
         "required_baseline": "153.0.8010.36",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 152.0.7977.60 is older than verified fixed release 153.0.8010.36 (2026-09-08).",
-        "source_url": "https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2",
-        "assessed_utc": "2026-12-21T20:38:53Z"
+        "rationale": "Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).",
+        "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_0808145027.html",
+        "assessed_utc": "2026-12-22T18:59:27Z"
       },
       {
         "cve_id": "CVE-2026-85880",
@@ -128,13 +131,34 @@
         "confidence": "Low confidence",
         "rationale": "Windows build '22000' (version '10.0.22000') has no matching September 2026 KB in recent_hotfixes (['KB5041585']). Because cumulative updates may be superseded by newer rollups and OS build numbers alone cannot prove missing patches, manual UBR/KB verification against MSRC CVE-2026-85880 is required.",
         "source_url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880",
-        "assessed_utc": "2026-12-21T20:38:53Z"
+        "assessed_utc": "2026-12-22T18:59:27Z"
+      }
+    ],
+    "chain_intersections": [
+      {
+        "target_scope": "local_host",
+        "stage1_status": "outdated_below_verified_baseline",
+        "stage2_status": "outdated_below_verified_baseline",
+        "stage3_status": "not_applicable_host_os",
+        "full_chain_status": "partial_browser_exposure_non_windows_host",
+        "confidence": "High confidence",
+        "rationale": "One or more Chromium V8 baselines are outdated on this host, but full BlueMoon browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS."
+      },
+      {
+        "target_scope": "offline_windows_inventory",
+        "stage1_status": "outdated_below_verified_baseline",
+        "stage2_status": "outdated_below_verified_baseline",
+        "stage3_status": "unknown_requires_kb_verification",
+        "full_chain_status": "browser_stages_outdated_kernel_kb_unverified",
+        "confidence": "Low confidence",
+        "rationale": "Browser is below both V8 baselines (CVE-2026-85046 and CVE-2026-87491), but Windows ALPC patch status (CVE-2026-85880) cannot be confirmed from build number alone without KB/UBR verification."
       }
     ],
     "v8_provenance": [],
     "windows_validation_executed_live": false,
     "limitations": [
       "Read-only version comparison inspects file metadata and configured vendor baselines; it does not test binary exploitability.",
+      "Full exploit-chain exposure requires the intersection of unpatched states across all three CVEs simultaneously.",
       "Executed on Darwin; live Windows kernel/ALPC state, AppContainer tokens, and Get-HotFix queries were not executed on a live Windows host."
     ]
   },
@@ -276,6 +300,7 @@
         "user": "LAB\\Analyst",
         "integrity_level": "Medium",
         "process_guid": "{20000000-0000-0000-0000-000000000020}",
+        "objective": "Detect violations of Chromium's OS renderer sandbox boundary where a process launched with --type=renderer directly spawns an external non-browser executable.",
         "explanation": [
           "Parent process 'chrome.exe' spawned 'whoami.exe' matching rule BM-DET-003.",
           "Parent command line matched required sandbox flag(s): --type=renderer."
@@ -285,6 +310,15 @@
         ],
         "false_positives": [
           "Developer debugging sessions explicitly launched with the --no-sandbox flag."
+        ],
+        "blind_spots": [
+          "Requires ParentCommandLine population in telemetry; logs lacking ParentCommandLine cannot evaluate --type=renderer.",
+          "If an attacker first transitions in-memory from the renderer into the Medium-IL browser broker before spawning a child process, ParentCommandLine will lack --type=renderer (covered instead by BM-DET-001/004)."
+        ],
+        "investigation_steps": [
+          "Inspect ParentCommandLine to confirm --no-sandbox was NOT explicitly passed by a developer.",
+          "Check child IntegrityLevel and User; Medium, High, or System integrity from a renderer parent strongly indicates OS sandbox escape.",
+          "Isolate the host network interface immediately and capture volatile memory of the browser process tree."
         ],
         "cve_exploitation_proven": false
       },
@@ -304,6 +338,7 @@
         "user": "NT AUTHORITY\\SYSTEM",
         "integrity_level": "System",
         "process_guid": "{20000000-0000-0000-0000-000000000030}",
+        "objective": "Identify suspicious post-compromise command-interpreter execution initiated by a Chromium-family browser process, elevating confidence when a ProcessGuid-linked child performs network retrieval within 120 seconds.",
         "explanation": [
           "Parent process 'chrome.exe' spawned 'cmd.exe' matching rule BM-DET-001.",
           "Correlated descendant 'curl.exe' ({20000000-0000-0000-0000-000000000031}) within 120s invoked network indicator(s): https://."
@@ -315,6 +350,15 @@
         "false_positives": [
           "Registered Chrome Native Messaging host scripts used by enterprise extensions or password managers.",
           "Automated Selenium, Playwright, or WebDriver test harnesses invoking local helper scripts."
+        ],
+        "blind_spots": [
+          "Does not detect purely in-memory payloads injected into existing browser or OS processes that never spawn a shell executable.",
+          "Does not detect custom renamed shell binaries outside the configured child_images list."
+        ],
+        "investigation_steps": [
+          "Verify whether the parent browser process is the main broker or an unexpected helper process via ParentCommandLine.",
+          "Check installed Chrome/Edge NativeMessagingHosts registry keys and extension manifests for authorized host scripts.",
+          "Correlate the child ProcessGuid against outbound network connections and downloaded file creation timestamps."
         ],
         "cve_exploitation_proven": false
       },
@@ -334,6 +378,7 @@
         "user": "NT AUTHORITY\\SYSTEM",
         "integrity_level": "System",
         "process_guid": "{20000000-0000-0000-0000-000000000030}",
+        "objective": "Detect non-updater child processes of standard Chromium browsers executing with High/System integrity or under NT AUTHORITY\\SYSTEM, consistent with post-LPE privilege elevation.",
         "explanation": [
           "Parent process 'chrome.exe' spawned 'cmd.exe' matching rule BM-DET-004.",
           "Child executed with elevated integrity level 'System'.",
@@ -345,6 +390,15 @@
         "false_positives": [
           "Administrative browser sessions explicitly launched with Run as Administrator.",
           "Vendor browser elevation helper services not present in the exclusion list."
+        ],
+        "blind_spots": [
+          "In-memory kernel token manipulation of an existing process without subsequent child process creation does not generate Sysmon Event ID 1.",
+          "Excludes known updater filenames by basename; production deployments should validate full path and Authenticode signature in EDR."
+        ],
+        "investigation_steps": [
+          "Verify whether the parent browser process itself was running as a standard Medium-IL user while the child ran as SYSTEM (anomalous privilege jump).",
+          "Validate binary path and Authenticode signature of the child executable to rule out legitimate vendor elevation services.",
+          "Initiate host containment, credential/session revocation, and kernel patch level verification (CVE-2026-85880)."
         ],
         "cve_exploitation_proven": false
       },
@@ -364,6 +418,7 @@
         "user": "LAB\\Analyst",
         "integrity_level": "Medium",
         "process_guid": "{30000000-0000-0000-0000-000000000009}",
+        "objective": "Identify direct invocation of native OS command-line download utilities from a Chromium browser process carrying URL or cache-retrieval arguments.",
         "explanation": [
           "Parent process 'msedge.exe' spawned 'curl.exe' matching rule BM-DET-002.",
           "Child command line contained network/transfer indicator(s): https://."
@@ -374,23 +429,32 @@
         "false_positives": [
           "Custom developer URI protocol handlers delegating downloads to external CLI tools."
         ],
+        "blind_spots": [
+          "Does not detect stage-two payload retrieval performed directly over WinHTTP/WinINet APIs inside an already compromised browser process.",
+          "Command-line arguments passed via environment variables or response files (@file) may omit visible URL substrings."
+        ],
+        "investigation_steps": [
+          "Inspect destination URLs, output file paths (-o / target path), and SHA-256 hashes of any written artifacts.",
+          "Review browser navigation history immediately preceding the UtcTime of the child process."
+        ],
         "cve_exploitation_proven": false
       }
     ]
   },
   "evidence_manifest": {
     "schema": "bluemoon-sentinel-evidence-manifest-v1",
-    "created_utc": "2026-12-21T20:38:53Z",
+    "created_utc": "2026-12-22T18:59:27Z",
     "items": [
       {
         "evidence_id": "EVID-001",
         "label": "patch_baselines.json",
         "display_path": "config/patch_baselines.json",
         "origin": "verified_vendor_patch_baseline_config",
-        "epistemic_category": "A_PUBLIC_FACT",
-        "collected_utc": "2026-12-21T20:38:53Z",
-        "sha256": "b3e232fa656c832bde814d6f11710c69c88724fe59f57e101c37750e76c42923",
-        "size_bytes": 3316,
+        "epistemic_category": "A",
+        "classification_meaning": "Directly verified evidence",
+        "collected_utc": "2026-12-22T18:59:27Z",
+        "sha256": "dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3",
+        "size_bytes": 4340,
         "redacted": true,
         "notes": "Configured Chromium and MSRC patch baselines"
       },
@@ -399,10 +463,11 @@
         "label": "detection_rules.json",
         "display_path": "config/detection_rules.json",
         "origin": "defensive_behavioral_rule_config",
-        "epistemic_category": "C_TECHNICAL_INTERPRETATION",
-        "collected_utc": "2026-12-21T20:38:53Z",
-        "sha256": "1ddbfdc41b43894198a18012961d90cd55d0ba8fbf2e7d4641b12f34b8393ed5",
-        "size_bytes": 4143,
+        "epistemic_category": "C",
+        "classification_meaning": "Technical inference",
+        "collected_utc": "2026-12-22T18:59:27Z",
+        "sha256": "5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8",
+        "size_bytes": 8277,
         "redacted": true,
         "notes": "Configurable Sysmon Event ID 1 behavioral detection rules"
       },
@@ -411,8 +476,9 @@
         "label": "synthetic_windows_inventory.json",
         "display_path": "fixtures/synthetic_windows_inventory.json",
         "origin": "offline_windows_inventory_fixture",
-        "epistemic_category": "B_REPRODUCED_OBSERVATION",
-        "collected_utc": "2026-12-21T20:38:53Z",
+        "epistemic_category": "B",
+        "classification_meaning": "Independently corroborated evidence",
+        "collected_utc": "2026-12-22T18:59:27Z",
         "sha256": "6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b",
         "size_bytes": 699,
         "redacted": true,
@@ -423,8 +489,9 @@
         "label": "synthetic_events.json",
         "display_path": "fixtures/synthetic_events.json",
         "origin": "synthetic_sysmon_telemetry_fixture",
-        "epistemic_category": "B_REPRODUCED_OBSERVATION",
-        "collected_utc": "2026-12-21T20:38:53Z",
+        "epistemic_category": "B",
+        "classification_meaning": "Independently corroborated evidence",
+        "collected_utc": "2026-12-22T18:59:27Z",
         "sha256": "8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72",
         "size_bytes": 3979,
         "redacted": true,
@@ -435,8 +502,9 @@
         "label": "synthetic_events.xml",
         "display_path": "fixtures/synthetic_events.xml",
         "origin": "synthetic_sysmon_telemetry_fixture",
-        "epistemic_category": "B_REPRODUCED_OBSERVATION",
-        "collected_utc": "2026-12-21T20:38:53Z",
+        "epistemic_category": "B",
+        "classification_meaning": "Independently corroborated evidence",
+        "collected_utc": "2026-12-22T18:59:27Z",
         "sha256": "62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1",
         "size_bytes": 2347,
         "redacted": true,

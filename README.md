@@ -2,102 +2,68 @@
 
 **Browser-to-Windows Security Research & Defensive Detection Toolkit**
 
-BlueMoon Sentinel is a defensive research repository and zero-dependency Python 3.11+ security analysis toolkit investigating the publicly reported **BlueMoon** exploit chain (`CVE-2026-85046`, `CVE-2026-87491`, and `CVE-2026-85880`).
+BlueMoon Sentinel is an offline-first, defensive research project and zero-dependency Python 3.11+ security toolkit investigating the late August–September 2026 **BlueMoon** exploit chain:
+
+- **`CVE-2026-85046`** — Chromium V8 JIT (`Maglev`/`TurboFan`) inline `Array.prototype.sort` type confusion.
+- **`CVE-2026-87491`** — Chromium V8 WebAssembly (`WasmGetOwnProperty`) side-effect mismatch & V8 Heap Sandbox escape.
+- **`CVE-2026-85880`** — Microsoft Windows ALPC (`RtlpCreateServerAcl`) heap buffer overflow local privilege escalation.
 
 ---
 
-## Scope & Safety Boundaries
+## Key Research & Engineering Highlights
 
-- **Authorized Defensive Research Only:** Contains **no** browser exploits, V8 sandbox-escape payloads, Windows ALPC kernel exploits, shellcode, process injectors, or malware samples.
-- **Read-Only & Offline Operation:** Performs read-only OS/browser version checks, upstream V8 Git commit provenance verification, and offline analysis of synthetic Sysmon Event ID 1 telemetry (`JSON`, `NDJSON`, and `XML`).
-- **Epistemic Integrity:** Explicitly separates **(A)** publicly documented facts, **(B)** independently reproduced offline observations, **(C)** technical interpretations, and **(D)** unverified hypotheses.
-- **Platform Separation:** Developed and verified offline on **macOS** (`Python 3.11+`). Optional read-only Windows PowerShell collectors (`scripts/windows/*.ps1`) are separated and are **not** claimed as verified on a live Windows kernel without Windows VM execution.
-
----
-
-## Repository Structure
-
-```text
-bluemoon-sentinel/
-├── research/
-│   ├── CVE-2026-85046.md          # Stage 1: V8 Array.prototype.sort type confusion
-│   ├── CVE-2026-87491.md          # Stage 2: V8 WasmGetOwnProperty sandbox escape
-│   ├── CVE-2026-85880.md          # Stage 3: Windows ALPC heap buffer overflow LPE
-│   ├── attack-chain-analysis.md   # Inter-stage preconditions & Mermaid chain diagram
-│   ├── security-boundaries.md     # Site Isolation, V8 Sandbox, Mojo Broker & ALPC
-│   ├── patch-analysis.md          # Patch-gap timeline & upstream commit diff analysis
-│   └── references.md              # Verified source register & evidence-confidence matrix
-├── src/
-│   ├── main.py                    # CLI orchestrator (audit, analyze, run)
-│   ├── patch_audit.py             # Module A: Environment, baseline & V8 commit auditor
-│   ├── telemetry.py               # Module B: Sysmon JSON/NDJSON/XML parser & lineage
-│   ├── detection.py               # Module C: Configurable behavioral detection engine
-│   ├── evidence.py                # Module D: SHA-256 provenance & PII redaction
-│   └── report_generator.py        # Module E: JSON & Markdown report generator
-├── config/
-│   ├── detection_rules.json       # Transparent behavioral rules (BM-DET-001..004)
-│   └── patch_baselines.json       # Verified Chrome 152/153 & MSRC Sept 2026 baselines
-├── fixtures/
-│   ├── synthetic_events.json      # Benign + suspicious Sysmon Event ID 1 JSON fixture
-│   ├── synthetic_events.xml       # Sysmon Event ID 1 Windows Event XML fixture
-│   ├── synthetic_windows_inventory.json
-│   └── README.md
-├── scripts/windows/               # Optional Windows-only read-only PowerShell collectors
-├── tests/                         # Module F: 22 unittest + pytest regression tests
-├── docs/
-│   ├── architecture.md            # System architecture & macOS/Windows separation
-│   ├── methodology.md             # Safe reproduction & epistemic framework
-│   ├── mitigation.md              # Containment, hardening & non-exploiting verification
-│   ├── limitations.md             # Platform boundaries & unverified hypotheses
-│   └── qa-report.md               # Test results, defect log & compliance checklist
-├── evidence/
-│   ├── README.md
-│   └── evidence_manifest.json     # Verified SHA-256 manifest of evaluated artifacts
-├── reports/
-│   ├── sample-report.md           # Full 17-section technical research report
-│   ├── automated-assessment.md    # Reproducible CLI Markdown assessment output
-│   └── automated-assessment.json  # Reproducible CLI JSON assessment output
-├── AGENTS.md
-├── pyproject.toml
-├── requirements.txt
-└── .gitignore
-```
+- **Primary-Source Grounded (`A/B/C/D` Evidence Framework):** Anchored directly to upstream V8 Git commits (`e0562d87ad9c17042b581582c99237d798572e67` and `36079c36283aaf3d0cee0797e46ddc278988f7f2`), official Google Chrome Desktop Stable advisories (`2026-09-03` & `2026-09-08`), MSRC `CVE-2026-85880`, CISA KEV records, and Proofpoint/Volexity campaign reporting. Start at [research/EXECUTIVE-SUMMARY.md](research/EXECUTIVE-SUMMARY.md) and the full submission dossier [reports/BlueMoon-Sentinel-Final-Research-Report.md](reports/BlueMoon-Sentinel-Final-Research-Report.md) ([PDF](reports/BlueMoon-Sentinel-Final-Research-Report.pdf)).
+- **Three-CVE Chain Version Intersection (`src/patch_audit.py`):** Evaluates browser baselines and Windows cumulative update KBs jointly without inferring full-chain exposure from a single outdated component or guessing Windows kernel vulnerability from major OS build numbers (`19045`, `22000`) alone.
+- **Transparent Sysmon Detection Engine (`src/telemetry.py`, `src/detection.py`):** Parses offline Sysmon Event ID 1 exports (`JSON`, `NDJSON`, and `XML` with 20 MiB size caps and full-buffer `DOCTYPE`/`ENTITY` blocking) against configurable rules (`BM-DET-001`..`004`) with null-GUID/host-scoped `ProcessGuid` correlation, false-positive guidance, blind spots, and investigation steps.
+- **Chain-of-Custody Integrity & Redaction (`src/evidence.py`):** Hashes evaluated inputs with SHA-256 and scrubs user paths, `DOMAIN\User` tokens, emails, and `Bearer`/API secrets while preserving `cve_exploitation_proven: false` guardrails.
 
 ---
 
-## Quick Start (macOS / Linux / Windows Python 3.11+)
+## Safety & Platform Validation Honesty
 
-### 1. Run Automated Regression Tests
+- **Strictly Defensive Scope:** Contains **zero** browser exploits, V8 sandbox-escape payloads, shellcode, kernel LPE exploits, process injectors, or malware.
+- **Environment Honesty (MacBook Pro M4 Pro, macOS):**
+  - *macOS-verified:* Local OS/Chrome `Info.plist` inspection, Python 3.11+ CLI pipeline, and 23 automated `unittest`/`pytest` tests.
+  - *Synthetic fixture & static source validation:* Offline Windows inventory auditing, Sysmon JSON/XML detection, and V8 commit provenance analysis.
+  - *Windows-only (unvalidated on live Windows):* Optional read-only PowerShell collectors (`scripts/windows/*.ps1`) and live Windows ALPC/AppContainer behavior require a disposable Windows lab VM.
+  - *Unverified hypotheses (`D`):* Stage 1-to-Stage 2 landing-page heap coupling (`HYP-01`) and closed-source `ntoskrnl.exe` binary patch details (`HYP-03`) are explicitly labeled `UNVERIFIED`.
 
-Standard library `unittest` requires zero external packages:
+---
 
-```sh
+## Repository Navigation
+
+| Directory / File | Contents |
+| :--- | :--- |
+| [research/EXECUTIVE-SUMMARY.md](research/EXECUTIVE-SUMMARY.md) | High-level research overview, `A/B/C/D` classification table, and validation summary |
+| [research/CVE-2026-85046.md](research/CVE-2026-85046.md), [CVE-2026-87491.md](research/CVE-2026-87491.md), [CVE-2026-85880.md](research/CVE-2026-85880.md) | Standardized 10-section vulnerability analyses |
+| [research/attack-chain-analysis.md](research/attack-chain-analysis.md) & [security-boundaries.md](research/security-boundaries.md) | Stage transitions, 3-CVE version intersection, Site Isolation, V8 Sandbox, Mojo & ALPC |
+| [research/patch-analysis.md](research/patch-analysis.md) & [references.md](research/references.md) | 27–28 day patch-gap timeline, V8 commit diffs, and annotated primary reference register |
+| [docs/architecture.md](docs/architecture.md), [methodology.md](docs/methodology.md), [mitigation.md](docs/mitigation.md), [limitations.md](docs/limitations.md) | Toolkit dataflow diagram, detection rule specifications, hardening, and limitations |
+| [docs/DEMO.md](docs/DEMO.md) & [docs/qa-report.md](docs/qa-report.md) | Reproducible walkthrough with actual CLI outputs, SHA-256 checks, and QA audit |
+| [reports/BlueMoon-Sentinel-Final-Research-Report.md](reports/BlueMoon-Sentinel-Final-Research-Report.md) ([.pdf](reports/BlueMoon-Sentinel-Final-Research-Report.pdf)) | Final 16-section technical submission report (Markdown & PDF) |
+| `src/`, `config/`, `fixtures/`, `tests/` | Python 3.11+ Modules A–E, JSON configs, synthetic JSON/XML fixtures, and 23 regression tests |
+
+---
+
+## Quick Start
+
+See [docs/DEMO.md](docs/DEMO.md) for full outputs and hash verification.
+
+```bash
+# 1. Run 23 unit & integration tests (zero external dependencies)
 python3 -m unittest discover -s tests -v
-```
 
-Or run with `pytest` inside an isolated virtual environment:
+# 2. Optional: run with pytest in an isolated virtual environment
+python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
+./.venv/bin/pytest -v
 
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/pytest -v
-```
-
-### 2. Audit Local OS, Browser & Offline Windows Inventory
-
-```sh
+# 3. Audit local host + offline Windows inventory (with 3-CVE version intersection)
 python3 -m src.main audit --windows-inventory fixtures/synthetic_windows_inventory.json
-```
 
-### 3. Analyze Offline Sysmon JSON & XML Telemetry
-
-```sh
+# 4. Analyze synthetic Sysmon JSON & XML telemetry
 python3 -m src.main analyze fixtures/synthetic_events.json fixtures/synthetic_events.xml
-```
 
-### 4. Execute Full Assessment & Generate Redacted Reports + SHA-256 Manifest
-
-```sh
+# 5. Run full assessment pipeline (JSON + Markdown reports + SHA-256 manifest)
 python3 -m src.main run \
   --telemetry fixtures/synthetic_events.json fixtures/synthetic_events.xml \
   --windows-inventory fixtures/synthetic_windows_inventory.json \
@@ -108,8 +74,8 @@ python3 -m src.main run \
 
 ---
 
-## Reference Attribution
+## Reference Attribution & GitHub Metadata
 
-- **Research Reference Repository:** `https://github.com/AmpedWasTaken/BlueMoon-Windows-Exploit-Chain` (inspected at commit `919a14e45da7bac4fa7dc8bc9d0ffe8e5fcd9b55`, committed `2026-10-13T11:01:16+02:00`). Kept locally under `reference/source/` for research attribution and excluded from Git commits via `.gitignore`.
-- **Primary Threat Intelligence:** Proofpoint (*Once in a BlueMoon*, 2026-09-09) and Volexity (*Mind the (Patch) Gap*, 2026-09-09).
-- **Vendor Advisories & Upstream Fixes:** V8 commits `e0562d87ad9c17042b581582c99237d798572e67` and `36079c36283aaf3d0cee0797e46ddc278988f7f2`; Microsoft MSRC `CVE-2026-85880`.
+- **Reference Project:** `https://github.com/AmpedWasTaken/BlueMoon-Windows-Exploit-Chain` (audited locally at commit `919a14e45da7bac4fa7dc8bc9d0ffe8e5fcd9b55` under `reference/source/`; excluded from Git via `.gitignore`).
+- **Repository Description:** Browser-to-Windows security research and defensive detection toolkit covering V8 vulnerabilities, sandbox boundaries, Windows ALPC and offline telemetry analysis.
+- **Suggested Topics:** `cybersecurity`, `security-research`, `browser-security`, `v8`, `windows-security`, `threat-detection`, `sysmon`, `python`, `defensive-security`, `vulnerability-research`

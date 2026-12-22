@@ -84,14 +84,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     store.register_file(
         args.baselines,
         origin="verified_vendor_patch_baseline_config",
-        epistemic_category="A_PUBLIC_FACT",
+        epistemic_category="A",
         notes="Configured Chromium and MSRC patch baselines",
         base_dir=REPO_ROOT,
     )
     store.register_file(
         args.rules,
         origin="defensive_behavioral_rule_config",
-        epistemic_category="C_TECHNICAL_INTERPRETATION",
+        epistemic_category="C",
         notes="Configurable Sysmon Event ID 1 behavioral detection rules",
         base_dir=REPO_ROOT,
     )
@@ -99,7 +99,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         store.register_file(
             args.windows_inventory,
             origin="offline_windows_inventory_fixture",
-            epistemic_category="B_REPRODUCED_OBSERVATION",
+            epistemic_category="B",
             notes="Offline Windows build and browser inventory input",
             base_dir=REPO_ROOT,
         )
@@ -114,7 +114,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         store.register_file(
             t_path,
             origin="synthetic_sysmon_telemetry_fixture",
-            epistemic_category="B_REPRODUCED_OBSERVATION",
+            epistemic_category="B",
             notes=f"Parsed {len(events)} offline event records",
             base_dir=REPO_ROOT,
         )

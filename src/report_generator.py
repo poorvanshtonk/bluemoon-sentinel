@@ -1,8 +1,9 @@
 """Module E — Report Generator.
 
 Produces redacted JSON and Markdown security assessment reports combining
-vulnerability baseline context, environment/patch audits, telemetry lineage,
-detection findings, and SHA-256 evidence manifests.
+vulnerability baseline context, environment/patch audits, three-CVE version
+intersection summaries, telemetry lineage, detection findings, and SHA-256
+evidence manifests.
 """
 from __future__ import annotations
 
@@ -40,6 +41,7 @@ def build_report_payload(
                 "severity_rating": meta.get("severity_rating", ""),
                 "advisory_date": meta.get("advisory_date", ""),
                 "confidence": meta.get("confidence", "High confidence"),
+                "advisory_url": meta.get("advisory_url", meta.get("source_url", "")),
                 "source_url": meta.get("source_url", ""),
             }
         )
@@ -54,9 +56,10 @@ def build_report_payload(
         "generated_utc": utc_now_iso(),
         "toolkit": "BlueMoon Sentinel — Browser-to-Windows Security Research & Detection Toolkit",
         "epistemic_notice": (
-            "Distinguishes (A) publicly documented facts, (B) independently reproduced offline/read-only "
-            "observations, (C) technical interpretations, and (D) unverified hypotheses. "
-            "Behavioral telemetry detections never prove in-memory CVE exploitation on their own."
+            "Classifications: (A) Directly verified evidence, (B) Independently corroborated evidence, "
+            "(C) Technical inference, (D) Unverified hypothesis. "
+            "Synthetic or behavioral telemetry detections indicate suspicious process lineage only and "
+            "never prove in-memory CVE exploitation."
         ),
         "vulnerability_baselines": vulns_summary,
         "patch_audit": audit_result.to_dict(),
@@ -84,22 +87,22 @@ def render_markdown_report(report_data: dict[str, Any]) -> str:
         "",
         "---",
         "",
-        "## 1. Vulnerability Assessment Baselines (Category A — Public Vendor Advisories)",
+        "## 1. Vulnerability Assessment Baselines (Classification A — Directly Verified Vendor Evidence)",
         "",
-        "| CVE | Affected Component | High-Level Category | Advisory Date | Confidence | Primary Reference |",
+        "| CVE | Affected Component | High-Level Category | Severity | Advisory Date | Primary Reference |",
         "| :--- | :--- | :--- | :--- | :--- | :--- |",
     ]
     for v in report_data.get("vulnerability_baselines", []):
         lines.append(
-            f"| `{v['cve_id']}` | {v['product']} | {v['category']} | `{v['advisory_date']}` | "
-            f"{v['confidence']} | {v['source_url']} |"
+            f"| `{v['cve_id']}` | {v['product']} | {v['category']} | {v['severity_rating']} | "
+            f"`{v['advisory_date']}` | {v['source_url']} |"
         )
 
     host_os = report_data["patch_audit"].get("host_os", {})
     lines.extend(
         [
             "",
-            "## 2. Environment & Patch Validation Summary (Category B — Read-Only Audit)",
+            "## 2. Environment & Patch Validation Summary (Classification B — Read-Only Audit)",
             "",
             f"- **Local Host OS:** `{host_os.get('system', 'unknown')}` "
             f"(release `{host_os.get('macos_version') or host_os.get('release', 'unknown')}`, "
@@ -115,10 +118,30 @@ def render_markdown_report(report_data: dict[str, Any]) -> str:
             f"`{a['required_baseline']}` | **{a['status']}** | {a['confidence']} |"
         )
 
+    intersections = report_data["patch_audit"].get("chain_intersections", [])
+    if intersections:
+        lines.extend(
+            [
+                "",
+                "### Three-CVE Chain Version Intersection",
+                "",
+                "| Scope | Stage 1 (`85046`) | Stage 2 (`87491`) | Stage 3 (`85880`) | Joint Chain Verdict | Confidence |",
+                "| :--- | :--- | :--- | :--- | :--- | :--- |",
+            ]
+        )
+        for ix in intersections:
+            lines.append(
+                f"| `{ix['target_scope']}` | `{ix['stage1_status']}` | `{ix['stage2_status']}` | "
+                f"`{ix['stage3_status']}` | **{ix['full_chain_status']}** | {ix['confidence']} |"
+            )
+        lines.append("")
+        for ix in intersections:
+            lines.append(f"- **`{ix['target_scope']}` Intersection Rationale:** {ix['rationale']}")
+
     lines.extend(
         [
             "",
-            "### Assessment Notes & Limitations",
+            "### Per-CVE Assessment Notes & Limitations",
         ]
     )
     for a in report_data["patch_audit"].get("assessments", []):
@@ -129,7 +152,7 @@ def render_markdown_report(report_data: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 3. Offline Telemetry Summary (Category B — Synthetic Fixture Analysis)",
+            "## 3. Offline Telemetry Summary (Classification B — Synthetic Fixture Analysis)",
             "",
             "| Fixture Source | Format | Process Events | Time Span (UTC) | Browser Children | Suspicious Pairs |",
             "| :--- | :--- | :--- | :--- | :--- | :--- |",
@@ -147,7 +170,7 @@ def render_markdown_report(report_data: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## 4. Behavioral Detection Findings (Category C — Heuristic Correlation)",
+            "## 4. Behavioral Detection Findings (Classification C — Technical Inference)",
             "",
             f"- **Total Alerts:** `{det.get('total_findings', 0)}` "
             f"(`critical`: {by_sev.get('critical', 0)}, `high`: {by_sev.get('high', 0)}, "
@@ -180,20 +203,28 @@ def render_markdown_report(report_data: dict[str, Any]) -> str:
                 lines.append("- **False-Positive Considerations:**")
                 for fp in f["false_positives"]:
                     lines.append(f"  - {fp}")
+            if f.get("blind_spots"):
+                lines.append("- **Known Blind Spots:**")
+                for bs in f["blind_spots"]:
+                    lines.append(f"  - {bs}")
+            if f.get("investigation_steps"):
+                lines.append("- **Recommended Investigation Steps:**")
+                for st in f["investigation_steps"]:
+                    lines.append(f"  - {st}")
             lines.append("")
 
     lines.extend(
         [
             "## 5. Collected Evidence Manifest (SHA-256 Verified & Redacted)",
             "",
-            "| ID | Artifact | Epistemic Category | Size (B) | SHA-256 |",
-            "| :--- | :--- | :--- | :--- | :--- |",
+            "| ID | Artifact | Classification | Meaning | Size (B) | SHA-256 |",
+            "| :--- | :--- | :---: | :--- | ---: | :--- |",
         ]
     )
     for item in report_data.get("evidence_manifest", {}).get("items", []):
         lines.append(
             f"| `{item['evidence_id']}` | `{item['display_path']}` | `{item['epistemic_category']}` | "
-            f"{item['size_bytes']} | `{item['sha256']}` |"
+            f"{item.get('classification_meaning', '')} | {item['size_bytes']} | `{item['sha256']}` |"
         )
     lines.append("")
     return "\n".join(lines)

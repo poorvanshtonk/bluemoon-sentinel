@@ -4,7 +4,8 @@ Performs read-only inspection of the local operating system, installed Chromium
 browser versions, optional offline Windows build inventories, and optional V8
 Git commit provenance against verified vendor patch baselines.
 
-Never claims a system is vulnerable without verified vendor baseline data.
+Evaluates three-CVE chain version intersection explicitly so satisfying one
+version condition never implies full-chain vulnerability.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import re
 import subprocess
 from typing import Any
 
+MAX_CONFIG_BYTES = 5 * 1024 * 1024
 VERSION_PATTERN = re.compile(r"^\d+(?:\.\d+){1,4}$")
 
 
@@ -84,12 +86,24 @@ class PatchAssessment:
 
 
 @dataclass
+class ChainIntersectionSummary:
+    target_scope: str
+    stage1_status: str
+    stage2_status: str
+    stage3_status: str
+    full_chain_status: str
+    confidence: str
+    rationale: str
+
+
+@dataclass
 class EnvironmentAuditResult:
     schema: str = "bluemoon-sentinel-patch-audit-v1"
     collected_utc: str = ""
     host_os: dict[str, Any] = field(default_factory=dict)
     browsers: list[BrowserRecord] = field(default_factory=list)
     assessments: list[PatchAssessment] = field(default_factory=list)
+    chain_intersections: list[ChainIntersectionSummary] = field(default_factory=list)
     v8_provenance: list[dict[str, Any]] = field(default_factory=list)
     windows_validation_executed_live: bool = False
     limitations: list[str] = field(default_factory=list)
@@ -98,11 +112,19 @@ class EnvironmentAuditResult:
         return asdict(self)
 
 
+def _read_bounded_json(path: str | Path, label: str) -> Any:
+    file_path = Path(path)
+    if not file_path.is_file():
+        raise FileNotFoundError(f"{label} file not found: {file_path}")
+    if file_path.stat().st_size > MAX_CONFIG_BYTES:
+        raise ValueError(f"{label} exceeds {MAX_CONFIG_BYTES} bytes safety limit")
+    return json.loads(file_path.read_text(encoding="utf-8"))
+
+
 def load_patch_baselines(config_path: str | Path) -> dict[str, Any]:
-    path = Path(config_path)
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or "vulnerabilities" not in data:
-        raise ValueError("Invalid patch baseline configuration: missing 'vulnerabilities' key")
+    data = _read_bounded_json(config_path, "Patch baseline configuration")
+    if not isinstance(data, dict) or not isinstance(data.get("vulnerabilities"), dict):
+        raise ValueError("Invalid patch baseline configuration: missing 'vulnerabilities' object")
     return data
 
 
@@ -207,7 +229,7 @@ def evaluate_browser_cve(
     ts = utc_now_iso()
     chrome_baselines = cve_meta.get("fixed_browser_versions", {}).get("Google Chrome", {})
     baseline_ver = chrome_baselines.get(os_name, "")
-    source_url = str(cve_meta.get("source_url", ""))
+    source_url = str(cve_meta.get("advisory_url") or cve_meta.get("source_url", ""))
     component = str(cve_meta.get("product", "Chromium V8"))
 
     if not baseline_ver:
@@ -257,14 +279,14 @@ def evaluate_browser_cve(
             status = "patched"
             conf = "High confidence"
             rationale = (
-                f"Observed Google Chrome {record.version} meets or exceeds verified fixed release "
+                f"Observed Google Chrome {record.version} meets or exceeds verified minimum fixed release "
                 f"{baseline_ver} ({cve_meta.get('advisory_date', 'vendor advisory')})."
             )
         else:
             status = "outdated_below_verified_baseline"
             conf = "High confidence"
             rationale = (
-                f"Observed Google Chrome {record.version} is older than verified fixed release "
+                f"Observed Google Chrome {record.version} is older than verified minimum fixed release "
                 f"{baseline_ver} ({cve_meta.get('advisory_date', 'vendor advisory')})."
             )
         results.append(
@@ -284,6 +306,80 @@ def evaluate_browser_cve(
     return results
 
 
+def evaluate_chain_intersection(
+    assessments: list[PatchAssessment],
+    target_scope: str,
+) -> ChainIntersectionSummary:
+    """Assess joint exposure across all three BlueMoon stages for a single target scope.
+
+    Satisfying one outdated version condition never establishes full-chain exposure:
+    full browser-to-SYSTEM chain execution requires concurrent exposure across
+    Stage 1 (CVE-2026-85046), Stage 2 (CVE-2026-87491), and Stage 3 (CVE-2026-85880).
+    """
+    by_cve = {a.cve_id: a.status for a in assessments if a.target_scope == target_scope}
+    s1 = by_cve.get("CVE-2026-85046", "unassessed")
+    s2 = by_cve.get("CVE-2026-87491", "unassessed")
+    s3 = by_cve.get("CVE-2026-85880", "unassessed")
+
+    if s3 == "not_applicable_host_os":
+        if s1 == "outdated_below_verified_baseline" or s2 == "outdated_below_verified_baseline":
+            verdict = "partial_browser_exposure_non_windows_host"
+            conf = "High confidence"
+            rationale = (
+                "One or more Chromium V8 baselines are outdated on this host, but full BlueMoon "
+                "browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS."
+            )
+        else:
+            verdict = "chain_inapplicable_non_windows_host"
+            conf = "High confidence"
+            rationale = "Non-Windows host OS; Windows ALPC Stage 3 does not apply and local browser is not flagged outdated."
+    elif "patched" in (s1, s2, s3):
+        if s1 == "patched" and s2 == "patched" and s3 == "patched":
+            verdict = "chain_remediated_all_stages_patched"
+            conf = "High confidence"
+            rationale = "All three CVE stages meet verified vendor patch baselines."
+        elif s1 == "patched" and s2 == "outdated_below_verified_baseline":
+            verdict = "partial_exposure_stage1_patched_stage2_outdated"
+            conf = "High confidence"
+            rationale = (
+                "Stage 1 (CVE-2026-85046) is patched, interrupting the full 3-CVE sequence as reported, "
+                "though Stage 2 (CVE-2026-87491) remains below 153.0.8010.36 and requires remediation."
+            )
+        else:
+            verdict = "chain_broken_at_patched_stage"
+            conf = "High confidence"
+            rationale = (
+                f"At least one required chain stage is verified patched (Stage 1={s1}, Stage 2={s2}, Stage 3={s3}), "
+                "preventing full three-stage traversal while any remaining unpatched component still warrants updating."
+            )
+    elif s1 == "outdated_below_verified_baseline" and s2 == "outdated_below_verified_baseline":
+        if s3 == "unknown_requires_kb_verification":
+            verdict = "browser_stages_outdated_kernel_kb_unverified"
+            conf = "Low confidence"
+            rationale = (
+                "Browser is below both V8 baselines (CVE-2026-85046 and CVE-2026-87491), but Windows ALPC "
+                "patch status (CVE-2026-85880) cannot be confirmed from build number alone without KB/UBR verification."
+            )
+        else:
+            verdict = "potential_full_chain_exposure_requires_verification"
+            conf = "Medium confidence"
+            rationale = f"Both V8 stages are below baseline and Stage 3 status is '{s3}'."
+    else:
+        verdict = "inconclusive_missing_version_telemetry"
+        conf = "Low confidence"
+        rationale = f"Insufficient version or KB data to determine joint three-CVE exposure (S1={s1}, S2={s2}, S3={s3})."
+
+    return ChainIntersectionSummary(
+        target_scope=target_scope,
+        stage1_status=s1,
+        stage2_status=s2,
+        stage3_status=s3,
+        full_chain_status=verdict,
+        confidence=conf,
+        rationale=rationale,
+    )
+
+
 def audit_windows_inventory(
     inventory: dict[str, Any],
     baselines: dict[str, Any],
@@ -301,7 +397,6 @@ def audit_windows_inventory(
     vulns = baselines.get("vulnerabilities", {})
     assessments: list[PatchAssessment] = []
 
-    # 1. Browser checks from inventory
     raw_browsers = inventory.get("browsers", [])
     browser_records: list[BrowserRecord] = []
     if isinstance(raw_browsers, list):
@@ -326,7 +421,6 @@ def audit_windows_inventory(
                 evaluate_browser_cve(cve_id, vulns[cve_id], "Windows", browser_records, target_scope=target_label)
             )
 
-    # 2. Windows ALPC CVE-2026-85880 check
     win_cve = vulns.get("CVE-2026-85880", {})
     win_info = inventory.get("windows", {}) if isinstance(inventory.get("windows"), dict) else {}
     build_num = str(win_info.get("build_number", "unknown")).strip()
@@ -441,6 +535,7 @@ def run_environment_audit(
     ts = utc_now_iso()
 
     assessments: list[PatchAssessment] = []
+    scopes: list[str] = ["local_host"]
     for cve_id in ("CVE-2026-85046", "CVE-2026-87491"):
         if cve_id in vulns:
             assessments.extend(evaluate_browser_cve(cve_id, vulns[cve_id], os_name, browsers, "local_host"))
@@ -464,9 +559,26 @@ def run_environment_audit(
                 assessed_utc=ts,
             )
         )
+    else:
+        win_cve = vulns.get("CVE-2026-85880", {})
+        assessments.append(
+            PatchAssessment(
+                cve_id="CVE-2026-85880",
+                component=str(win_cve.get("product", "Microsoft Windows ALPC Subsystem")),
+                target_scope="local_host",
+                observed_version=f"Windows {host_os.get('windows_version', 'unknown')}",
+                required_baseline="September 2026 Windows Cumulative Update",
+                status="unknown_requires_kb_verification",
+                confidence="Low confidence",
+                rationale="Supply a collect_inventory.ps1 JSON export via --windows-inventory to verify installed KBs.",
+                source_url=str(win_cve.get("source_url", "")),
+                assessed_utc=ts,
+            )
+        )
 
     limitations: list[str] = [
         "Read-only version comparison inspects file metadata and configured vendor baselines; it does not test binary exploitability.",
+        "Full exploit-chain exposure requires the intersection of unpatched states across all three CVEs simultaneously.",
     ]
     if os_name != "Windows":
         limitations.append(
@@ -474,8 +586,11 @@ def run_environment_audit(
         )
 
     if windows_inventory_path is not None:
-        inv_data = json.loads(Path(windows_inventory_path).read_text(encoding="utf-8"))
+        inv_data = _read_bounded_json(windows_inventory_path, "Windows inventory")
         assessments.extend(audit_windows_inventory(inv_data, baselines, target_label="offline_windows_inventory"))
+        scopes.append("offline_windows_inventory")
+
+    intersections = [evaluate_chain_intersection(assessments, scope) for scope in scopes]
 
     v8_checks: list[dict[str, Any]] = []
     if v8_repo_path is not None:
@@ -487,6 +602,7 @@ def run_environment_audit(
         host_os=host_os,
         browsers=browsers,
         assessments=assessments,
+        chain_intersections=intersections,
         v8_provenance=v8_checks,
         windows_validation_executed_live=(os_name == "Windows"),
         limitations=limitations,

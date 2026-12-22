@@ -9,7 +9,11 @@
       "tactic": "Execution",
       "severity": "high",
       "confidence": "medium",
+      "objective": "Identify suspicious post-compromise command-interpreter execution initiated by a Chromium-family browser process, elevating confidence when a ProcessGuid-linked child performs network retrieval within 120 seconds.",
       "description": "Detects a Chromium-family browser process directly spawning an interactive or script command interpreter.",
+      "required_telemetry": [
+        "Sysmon Event ID 1: Image, ParentImage, CommandLine, ProcessGuid, ParentProcessGuid, UtcTime, Computer"
+      ],
       "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
       "child_images": ["cmd.exe", "powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe"],
       "require_parent_cmdline_substrings": [],
@@ -22,6 +26,15 @@
       "false_positives": [
         "Registered Chrome Native Messaging host scripts used by enterprise extensions or password managers.",
         "Automated Selenium, Playwright, or WebDriver test harnesses invoking local helper scripts."
+      ],
+      "blind_spots": [
+        "Does not detect purely in-memory payloads injected into existing browser or OS processes that never spawn a shell executable.",
+        "Does not detect custom renamed shell binaries outside the configured child_images list."
+      ],
+      "investigation_steps": [
+        "Verify whether the parent browser process is the main broker or an unexpected helper process via ParentCommandLine.",
+        "Check installed Chrome/Edge NativeMessagingHosts registry keys and extension manifests for authorized host scripts.",
+        "Correlate the child ProcessGuid against outbound network connections and downloaded file creation timestamps."
       ]
     },
     {
@@ -31,7 +44,11 @@
       "tactic": "Execution",
       "severity": "high",
       "confidence": "medium",
+      "objective": "Identify direct invocation of native OS command-line download utilities from a Chromium browser process carrying URL or cache-retrieval arguments.",
       "description": "Detects a browser process directly invoking native OS file-transfer utilities with network retrieval indicators.",
+      "required_telemetry": [
+        "Sysmon Event ID 1: Image, ParentImage, CommandLine, ProcessGuid, UtcTime"
+      ],
       "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
       "child_images": ["curl.exe", "bitsadmin.exe", "certutil.exe"],
       "require_parent_cmdline_substrings": [],
@@ -43,6 +60,14 @@
       "network_indicators": [],
       "false_positives": [
         "Custom developer URI protocol handlers delegating downloads to external CLI tools."
+      ],
+      "blind_spots": [
+        "Does not detect stage-two payload retrieval performed directly over WinHTTP/WinINet APIs inside an already compromised browser process.",
+        "Command-line arguments passed via environment variables or response files (@file) may omit visible URL substrings."
+      ],
+      "investigation_steps": [
+        "Inspect destination URLs, output file paths (-o / target path), and SHA-256 hashes of any written artifacts.",
+        "Review browser navigation history immediately preceding the UtcTime of the child process."
       ]
     },
     {
@@ -52,7 +77,11 @@
       "tactic": "Privilege Escalation",
       "severity": "critical",
       "confidence": "high",
+      "objective": "Detect violations of Chromium's OS renderer sandbox boundary where a process launched with --type=renderer directly spawns an external non-browser executable.",
       "description": "Detects a process whose parent is explicitly a Chromium renderer (--type=renderer) spawning an external executable, indicating a renderer sandbox boundary violation.",
+      "required_telemetry": [
+        "Sysmon Event ID 1: Image, ParentImage, ParentCommandLine, IntegrityLevel, User, ProcessGuid"
+      ],
       "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
       "exclude_child_images": ["chrome.exe", "msedge.exe", "brave.exe", "crashpad_handler.exe"],
       "child_images": [],
@@ -65,6 +94,15 @@
       "network_indicators": [],
       "false_positives": [
         "Developer debugging sessions explicitly launched with the --no-sandbox flag."
+      ],
+      "blind_spots": [
+        "Requires ParentCommandLine population in telemetry; logs lacking ParentCommandLine cannot evaluate --type=renderer.",
+        "If an attacker first transitions in-memory from the renderer into the Medium-IL browser broker before spawning a child process, ParentCommandLine will lack --type=renderer (covered instead by BM-DET-001/004)."
+      ],
+      "investigation_steps": [
+        "Inspect ParentCommandLine to confirm --no-sandbox was NOT explicitly passed by a developer.",
+        "Check child IntegrityLevel and User; Medium, High, or System integrity from a renderer parent strongly indicates OS sandbox escape.",
+        "Isolate the host network interface immediately and capture volatile memory of the browser process tree."
       ]
     },
     {
@@ -74,7 +112,11 @@
       "tactic": "Privilege Escalation",
       "severity": "critical",
       "confidence": "high",
+      "objective": "Detect non-updater child processes of standard Chromium browsers executing with High/System integrity or under NT AUTHORITY\\SYSTEM, consistent with post-LPE privilege elevation.",
       "description": "Detects a non-updater child process of a standard user browser running under SYSTEM or High integrity.",
+      "required_telemetry": [
+        "Sysmon Event ID 1: Image, ParentImage, User, IntegrityLevel, CommandLine, ProcessGuid"
+      ],
       "parent_images": ["chrome.exe", "msedge.exe", "brave.exe"],
       "exclude_child_images": ["googleupdate.exe", "microsoftedgeupdate.exe", "braveupdate.exe", "elevation_service.exe"],
       "child_images": [],
@@ -88,6 +130,15 @@
       "false_positives": [
         "Administrative browser sessions explicitly launched with Run as Administrator.",
         "Vendor browser elevation helper services not present in the exclusion list."
+      ],
+      "blind_spots": [
+        "In-memory kernel token manipulation of an existing process without subsequent child process creation does not generate Sysmon Event ID 1.",
+        "Excludes known updater filenames by basename; production deployments should validate full path and Authenticode signature in EDR."
+      ],
+      "investigation_steps": [
+        "Verify whether the parent browser process itself was running as a standard Medium-IL user while the child ran as SYSTEM (anomalous privilege jump).",
+        "Validate binary path and Authenticode signature of the child executable to rule out legitimate vendor elevation services.",
+        "Initiate host containment, credential/session revocation, and kernel patch level verification (CVE-2026-85880)."
       ]
     }
   ]

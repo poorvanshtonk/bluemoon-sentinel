@@ -1,52 +1,63 @@
 # BlueMoon Sentinel — Automated Security & Telemetry Assessment Report
 
-- **Generated (UTC):** `2026-12-21T20:38:53Z`
+- **Generated (UTC):** `2026-12-22T18:59:27Z`
 - **Schema:** `bluemoon-sentinel-security-report-v1`
 - **Live Windows Kernel Execution:** `False`
 
-> **Epistemic Guardrail:** Distinguishes (A) publicly documented facts, (B) independently reproduced offline/read-only observations, (C) technical interpretations, and (D) unverified hypotheses. Behavioral telemetry detections never prove in-memory CVE exploitation on their own.
+> **Epistemic Guardrail:** Classifications: (A) Directly verified evidence, (B) Independently corroborated evidence, (C) Technical inference, (D) Unverified hypothesis. Synthetic or behavioral telemetry detections indicate suspicious process lineage only and never prove in-memory CVE exploitation.
 
 ---
 
-## 1. Vulnerability Assessment Baselines (Category A — Public Vendor Advisories)
+## 1. Vulnerability Assessment Baselines (Classification A — Directly Verified Vendor Evidence)
 
-| CVE | Affected Component | High-Level Category | Advisory Date | Confidence | Primary Reference |
+| CVE | Affected Component | High-Level Category | Severity | Advisory Date | Primary Reference |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `CVE-2026-85046` | Google Chrome / Chromium V8 | Type Confusion (CWE-843) | `2026-09-03` | High confidence | https://github.com/v8/v8/commit/e0562d87ad9c17042b581582c99237d798572e67 |
-| `CVE-2026-87491` | Google Chrome / Chromium V8 WebAssembly | Memory Buffer Errors (CWE-787) | `2026-09-08` | High confidence | https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2 |
-| `CVE-2026-85880` | Microsoft Windows ALPC Subsystem | Memory Buffer Errors (CWE-122) | `2026-09-08` | High confidence | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880 |
+| `CVE-2026-85046` | Google Chrome / Chromium V8 | Type Confusion (CWE-843) | High (8.8) | `2026-09-03` | https://github.com/v8/v8/commit/e0562d87ad9c17042b581582c99237d798572e67 |
+| `CVE-2026-87491` | Google Chrome / Chromium V8 WebAssembly | Memory Buffer Errors (CWE-787) | Medium (Chromium) / High (8.8 NVD) | `2026-09-08` | https://github.com/v8/v8/commit/36079c36283aaf3d0cee0797e46ddc278988f7f2 |
+| `CVE-2026-85880` | Microsoft Windows ALPC Subsystem | Memory Buffer Errors (CWE-122) | High (7.8) | `2026-09-08` | https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880 |
 
-## 2. Environment & Patch Validation Summary (Category B — Read-Only Audit)
+## 2. Environment & Patch Validation Summary (Classification B — Read-Only Audit)
 
 - **Local Host OS:** `Darwin` (release `27.2.1`, arch `arm64`, source `python.platform.mac_ver`)
 
 | Scope | CVE | Observed Version / Build | Required Baseline | Status | Confidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `local_host` | `CVE-2026-85046` | `144.0.7559.97` | `152.0.7977.83` | **outdated_below_verified_baseline** | High confidence |
+| `local_host` | `CVE-2026-85046` | `144.0.7559.97` | `152.0.7977.82` | **outdated_below_verified_baseline** | High confidence |
 | `local_host` | `CVE-2026-87491` | `144.0.7559.97` | `153.0.8010.36` | **outdated_below_verified_baseline** | High confidence |
 | `local_host` | `CVE-2026-85880` | `Darwin 27.2.1` | `September 2026 Windows Cumulative Update` | **not_applicable_host_os** | High confidence |
-| `offline_windows_inventory` | `CVE-2026-85046` | `152.0.7977.60` | `152.0.7977.83` | **outdated_below_verified_baseline** | High confidence |
+| `offline_windows_inventory` | `CVE-2026-85046` | `152.0.7977.60` | `152.0.7977.82` | **outdated_below_verified_baseline** | High confidence |
 | `offline_windows_inventory` | `CVE-2026-87491` | `152.0.7977.60` | `153.0.8010.36` | **outdated_below_verified_baseline** | High confidence |
 | `offline_windows_inventory` | `CVE-2026-85880` | `build=22000, kbs=['KB5041585']` | `September 2026 Cumulative Update (MSRC CVE-2026-85880)` | **unknown_requires_kb_verification** | Low confidence |
 
-### Assessment Notes & Limitations
-- **`local_host` / `CVE-2026-85046`:** Observed Google Chrome 144.0.7559.97 is older than verified fixed release 152.0.7977.83 (2026-09-03).
-- **`local_host` / `CVE-2026-87491`:** Observed Google Chrome 144.0.7559.97 is older than verified fixed release 153.0.8010.36 (2026-09-08).
+### Three-CVE Chain Version Intersection
+
+| Scope | Stage 1 (`85046`) | Stage 2 (`87491`) | Stage 3 (`85880`) | Joint Chain Verdict | Confidence |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `local_host` | `outdated_below_verified_baseline` | `outdated_below_verified_baseline` | `not_applicable_host_os` | **partial_browser_exposure_non_windows_host** | High confidence |
+| `offline_windows_inventory` | `outdated_below_verified_baseline` | `outdated_below_verified_baseline` | `unknown_requires_kb_verification` | **browser_stages_outdated_kernel_kb_unverified** | Low confidence |
+
+- **`local_host` Intersection Rationale:** One or more Chromium V8 baselines are outdated on this host, but full BlueMoon browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS.
+- **`offline_windows_inventory` Intersection Rationale:** Browser is below both V8 baselines (CVE-2026-85046 and CVE-2026-87491), but Windows ALPC patch status (CVE-2026-85880) cannot be confirmed from build number alone without KB/UBR verification.
+
+### Per-CVE Assessment Notes & Limitations
+- **`local_host` / `CVE-2026-85046`:** Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).
+- **`local_host` / `CVE-2026-87491`:** Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).
 - **`local_host` / `CVE-2026-85880`:** Local host runs Darwin; Windows ALPC kernel vulnerability CVE-2026-85880 applies only to Microsoft Windows systems.
-- **`offline_windows_inventory` / `CVE-2026-85046`:** Observed Google Chrome 152.0.7977.60 is older than verified fixed release 152.0.7977.83 (2026-09-03).
-- **`offline_windows_inventory` / `CVE-2026-87491`:** Observed Google Chrome 152.0.7977.60 is older than verified fixed release 153.0.8010.36 (2026-09-08).
+- **`offline_windows_inventory` / `CVE-2026-85046`:** Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).
+- **`offline_windows_inventory` / `CVE-2026-87491`:** Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).
 - **`offline_windows_inventory` / `CVE-2026-85880`:** Windows build '22000' (version '10.0.22000') has no matching September 2026 KB in recent_hotfixes (['KB5041585']). Because cumulative updates may be superseded by newer rollups and OS build numbers alone cannot prove missing patches, manual UBR/KB verification against MSRC CVE-2026-85880 is required.
 - *Limitation:* Read-only version comparison inspects file metadata and configured vendor baselines; it does not test binary exploitability.
+- *Limitation:* Full exploit-chain exposure requires the intersection of unpatched states across all three CVEs simultaneously.
 - *Limitation:* Executed on Darwin; live Windows kernel/ALPC state, AppContainer tokens, and Get-HotFix queries were not executed on a live Windows host.
 
-## 3. Offline Telemetry Summary (Category B — Synthetic Fixture Analysis)
+## 3. Offline Telemetry Summary (Classification B — Synthetic Fixture Analysis)
 
 | Fixture Source | Format | Process Events | Time Span (UTC) | Browser Children | Suspicious Pairs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `synthetic_events.json` | `json` | 6 | `2026-09-02T09:14:55Z to 2026-09-02T09:16:30Z` | 4 | 2 |
 | `synthetic_events.xml` | `xml` | 2 | `2026-09-03T14:20:00.125000Z to 2026-09-03T14:20:18.400000Z` | 2 | 1 |
 
-## 4. Behavioral Detection Findings (Category C — Heuristic Correlation)
+## 4. Behavioral Detection Findings (Classification C — Technical Inference)
 
 - **Total Alerts:** `4` (`critical`: 2, `high`: 2, `medium`: 0, `low`: 0)
 
@@ -62,6 +73,13 @@
   - Parent command line matched required sandbox flag(s): --type=renderer.
 - **False-Positive Considerations:**
   - Developer debugging sessions explicitly launched with the --no-sandbox flag.
+- **Known Blind Spots:**
+  - Requires ParentCommandLine population in telemetry; logs lacking ParentCommandLine cannot evaluate --type=renderer.
+  - If an attacker first transitions in-memory from the renderer into the Medium-IL browser broker before spawning a child process, ParentCommandLine will lack --type=renderer (covered instead by BM-DET-001/004).
+- **Recommended Investigation Steps:**
+  - Inspect ParentCommandLine to confirm --no-sandbox was NOT explicitly passed by a developer.
+  - Check child IntegrityLevel and User; Medium, High, or System integrity from a renderer parent strongly indicates OS sandbox escape.
+  - Isolate the host network interface immediately and capture volatile memory of the browser process tree.
 
 ### `FIND-0002` — Browser Spawning Command Interpreter (`BM-DET-001`)
 - **Tactic:** `Execution` | **Severity:** `high` | **Confidence:** `high` | **CVE Exploitation Proven:** `False`
@@ -76,6 +94,13 @@
 - **False-Positive Considerations:**
   - Registered Chrome Native Messaging host scripts used by enterprise extensions or password managers.
   - Automated Selenium, Playwright, or WebDriver test harnesses invoking local helper scripts.
+- **Known Blind Spots:**
+  - Does not detect purely in-memory payloads injected into existing browser or OS processes that never spawn a shell executable.
+  - Does not detect custom renamed shell binaries outside the configured child_images list.
+- **Recommended Investigation Steps:**
+  - Verify whether the parent browser process is the main broker or an unexpected helper process via ParentCommandLine.
+  - Check installed Chrome/Edge NativeMessagingHosts registry keys and extension manifests for authorized host scripts.
+  - Correlate the child ProcessGuid against outbound network connections and downloaded file creation timestamps.
 
 ### `FIND-0003` — Browser Child Executing at Elevated or SYSTEM Context (`BM-DET-004`)
 - **Tactic:** `Privilege Escalation` | **Severity:** `critical` | **Confidence:** `high` | **CVE Exploitation Proven:** `False`
@@ -91,6 +116,13 @@
 - **False-Positive Considerations:**
   - Administrative browser sessions explicitly launched with Run as Administrator.
   - Vendor browser elevation helper services not present in the exclusion list.
+- **Known Blind Spots:**
+  - In-memory kernel token manipulation of an existing process without subsequent child process creation does not generate Sysmon Event ID 1.
+  - Excludes known updater filenames by basename; production deployments should validate full path and Authenticode signature in EDR.
+- **Recommended Investigation Steps:**
+  - Verify whether the parent browser process itself was running as a standard Medium-IL user while the child ran as SYSTEM (anomalous privilege jump).
+  - Validate binary path and Authenticode signature of the child executable to rule out legitimate vendor elevation services.
+  - Initiate host containment, credential/session revocation, and kernel patch level verification (CVE-2026-85880).
 
 ### `FIND-0004` — Browser Direct Transfer Utility Invocation (`BM-DET-002`)
 - **Tactic:** `Execution` | **Severity:** `high` | **Confidence:** `medium` | **CVE Exploitation Proven:** `False`
@@ -104,13 +136,19 @@
   - Child command line contained network/transfer indicator(s): https://.
 - **False-Positive Considerations:**
   - Custom developer URI protocol handlers delegating downloads to external CLI tools.
+- **Known Blind Spots:**
+  - Does not detect stage-two payload retrieval performed directly over WinHTTP/WinINet APIs inside an already compromised browser process.
+  - Command-line arguments passed via environment variables or response files (@file) may omit visible URL substrings.
+- **Recommended Investigation Steps:**
+  - Inspect destination URLs, output file paths (-o / target path), and SHA-256 hashes of any written artifacts.
+  - Review browser navigation history immediately preceding the UtcTime of the child process.
 
 ## 5. Collected Evidence Manifest (SHA-256 Verified & Redacted)
 
-| ID | Artifact | Epistemic Category | Size (B) | SHA-256 |
-| :--- | :--- | :--- | :--- | :--- |
-| `EVID-001` | `config/patch_baselines.json` | `A_PUBLIC_FACT` | 3316 | `b3e232fa656c832bde814d6f11710c69c88724fe59f57e101c37750e76c42923` |
-| `EVID-002` | `config/detection_rules.json` | `C_TECHNICAL_INTERPRETATION` | 4143 | `1ddbfdc41b43894198a18012961d90cd55d0ba8fbf2e7d4641b12f34b8393ed5` |
-| `EVID-003` | `fixtures/synthetic_windows_inventory.json` | `B_REPRODUCED_OBSERVATION` | 699 | `6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b` |
-| `EVID-004` | `fixtures/synthetic_events.json` | `B_REPRODUCED_OBSERVATION` | 3979 | `8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72` |
-| `EVID-005` | `fixtures/synthetic_events.xml` | `B_REPRODUCED_OBSERVATION` | 2347 | `62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1` |
+| ID | Artifact | Classification | Meaning | Size (B) | SHA-256 |
+| :--- | :--- | :---: | :--- | ---: | :--- |
+| `EVID-001` | `config/patch_baselines.json` | `A` | Directly verified evidence | 4340 | `dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3` |
+| `EVID-002` | `config/detection_rules.json` | `C` | Technical inference | 8277 | `5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8` |
+| `EVID-003` | `fixtures/synthetic_windows_inventory.json` | `B` | Independently corroborated evidence | 699 | `6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b` |
+| `EVID-004` | `fixtures/synthetic_events.json` | `B` | Independently corroborated evidence | 3979 | `8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72` |
+| `EVID-005` | `fixtures/synthetic_events.xml` | `B` | Independently corroborated evidence | 2347 | `62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1` |

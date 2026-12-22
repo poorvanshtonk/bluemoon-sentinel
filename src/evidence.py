@@ -1,8 +1,8 @@
 """Module D — Evidence Management.
 
-Records verifiable SHA-256 provenance, collection timestamps, and epistemic
-categories for research artifacts while redacting personal or sensitive strings
-in exported reports. Never fabricates evidence.
+Records verifiable SHA-256 provenance, collection timestamps, and standardized
+evidence classifications (A/B/C/D) for research artifacts while redacting
+personal or sensitive strings in exported reports. Never fabricates evidence.
 """
 from __future__ import annotations
 
@@ -14,18 +14,33 @@ from pathlib import Path
 import re
 from typing import Any
 
-VALID_EPISTEMIC_CATEGORIES = {
-    "A_PUBLIC_FACT",
-    "B_REPRODUCED_OBSERVATION",
-    "C_TECHNICAL_INTERPRETATION",
-    "D_UNVERIFIED_HYPOTHESIS",
+EVIDENCE_CLASSIFICATION_MAP = {
+    "A": "A",
+    "A_DIRECTLY_VERIFIED": "A",
+    "A_PUBLIC_FACT": "A",
+    "B": "B",
+    "B_INDEPENDENTLY_CORROBORATED": "B",
+    "B_REPRODUCED_OBSERVATION": "B",
+    "C": "C",
+    "C_TECHNICAL_INFERENCE": "C",
+    "C_TECHNICAL_INTERPRETATION": "C",
+    "D": "D",
+    "D_UNVERIFIED_HYPOTHESIS": "D",
+}
+
+EVIDENCE_CLASSIFICATION_MEANINGS = {
+    "A": "Directly verified evidence",
+    "B": "Independently corroborated evidence",
+    "C": "Technical inference",
+    "D": "Unverified hypothesis",
 }
 
 UNIX_USER_PATH_RE = re.compile(r"/(?:Users|home)/([^/\s\"']+)")
 WIN_USER_PATH_RE = re.compile(r"(?i)([A-Z]:\\Users\\)([^\\\s\"']+)")
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+BEARER_RE = re.compile(r"(?i)\b(Bearer\s+)([A-Za-z0-9._~+/=-]{8,})")
 SECRET_KV_RE = re.compile(
-    r"(?i)\b(token|api[_-]?key|password|secret|authorization)(\s*[:=]\s*)([^\s\"',;]+)"
+    r"(?i)\b(token|access_token|api[_-]?key|password|secret|authorization)(\s*[:=]\s*)(?!Bearer\b)([^\s\"',;&]+)"
 )
 DOMAIN_USER_RE = re.compile(
     r"(?i)(?<![:\\/A-Za-z0-9_.-])(NT\s+AUTHORITY|[A-Za-z0-9_.-]+)\\([A-Za-z0-9_.-]+)(?![:\\/A-Za-z0-9_.-])"
@@ -43,6 +58,13 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+def normalize_classification(category: str) -> str:
+    key = str(category or "").strip().upper()
+    if key not in EVIDENCE_CLASSIFICATION_MAP:
+        raise ValueError(f"Invalid epistemic_category '{category}'; expected A, B, C, or D")
+    return EVIDENCE_CLASSIFICATION_MAP[key]
+
+
 def compute_sha256(file_path: str | Path) -> str:
     """Compute hex SHA-256 digest of an existing file."""
     path = Path(file_path)
@@ -56,7 +78,7 @@ def compute_sha256(file_path: str | Path) -> str:
 
 
 def redact_text(text: str) -> str:
-    """Redact local usernames, email addresses, and credential-like tokens."""
+    """Redact local usernames, email addresses, bearer headers, and credential-like tokens."""
     if not text:
         return text
 
@@ -66,12 +88,14 @@ def redact_text(text: str) -> str:
     )
     out = WIN_USER_PATH_RE.sub(r"\1[REDACTED_USER]", out)
     out = EMAIL_RE.sub("[REDACTED_EMAIL]", out)
+    out = BEARER_RE.sub(r"\1[REDACTED_SECRET]", out)
     out = SECRET_KV_RE.sub(r"\1\2[REDACTED_SECRET]", out)
 
     def _replace_domain_user(match: re.Match[str]) -> str:
         full = match.group(0)
         domain = match.group(1)
-        if full.lower() in PRESERVED_ACCOUNTS:
+        normalized_full = re.sub(r"\s+", " ", full.lower())
+        if normalized_full in PRESERVED_ACCOUNTS:
             return full
         if domain.lower() in {"program files", "windows", "system32", "google", "chrome", "application", "microsoft"}:
             return full
@@ -101,6 +125,7 @@ class EvidenceItem:
     display_path: str
     origin: str
     epistemic_category: str
+    classification_meaning: str
     collected_utc: str
     sha256: str
     size_bytes: int
@@ -121,7 +146,7 @@ class EvidenceStore:
         self,
         file_path: str | Path,
         origin: str,
-        epistemic_category: str = "B_REPRODUCED_OBSERVATION",
+        epistemic_category: str = "B",
         label: str | None = None,
         notes: str = "",
         base_dir: str | Path | None = None,
@@ -129,8 +154,7 @@ class EvidenceStore:
         path = Path(file_path)
         if not path.is_file():
             raise FileNotFoundError(f"Refusing to register non-existent evidence file: {path}")
-        if epistemic_category not in VALID_EPISTEMIC_CATEGORIES:
-            raise ValueError(f"Invalid epistemic_category '{epistemic_category}'")
+        code = normalize_classification(epistemic_category)
 
         sha = compute_sha256(path)
         size = path.stat().st_size
@@ -147,7 +171,8 @@ class EvidenceStore:
             label=label or path.name,
             display_path=rel_display,
             origin=redact_text(origin),
-            epistemic_category=epistemic_category,
+            epistemic_category=code,
+            classification_meaning=EVIDENCE_CLASSIFICATION_MEANINGS[code],
             collected_utc=utc_now_iso(),
             sha256=sha,
             size_bytes=size,

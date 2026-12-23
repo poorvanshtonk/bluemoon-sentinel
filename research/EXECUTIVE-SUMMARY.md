@@ -51,3 +51,5 @@ BlueMoon required three distinct vulnerabilities across two vendors because mode
 Security operations teams rarely possess an attacker's zero-day exploit binary during an active patch-gap window. **BlueMoon Sentinel** provides immediate operational utility by:
 1. Auditing fleet browser and Windows hotfix inventories without running unsafe PoCs or overclaiming exposure from incomplete build telemetry.
 2. Detecting post-escape renderer boundary violations (`--type=renderer` child execution and `SYSTEM`-elevated browser descendants) in offline Sysmon exports with transparent explanations, blind-spot documentation, and chain-of-custody SHA-256 integrity.
+
+![3-CVE Version Intersection and Post-Escape Behavioral Detection Findings](../docs/assets/bluemoon-detection-findings.png)

@@ -48,6 +48,8 @@ collected 23 items
 ============================== 23 passed in 0.04s ==============================
 ```
 
+![Automated Pytest Regression Suite Execution on macOS](assets/pytest-regression-suite.png)
+
 ---
 
 ## 3. Running the Read-Only Host & Synthetic Windows Inventory Audit
@@ -84,6 +86,8 @@ Actual excerpt from output:
   "windows_validation_executed_live": false
 }
 ```
+
+![Read-Only Host and Offline Windows 3-CVE Chain Intersection Audit](assets/patch-intersection-audit.png)
 
 ---
 
@@ -179,3 +183,5 @@ dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3  config/patch_b
 8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72  fixtures/synthetic_events.json
 62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1  fixtures/synthetic_events.xml
 ```
+
+![Offline Sysmon Telemetry Detection and SHA-256 Hash Verification](assets/telemetry-detection-and-hashes.png)

@@ -19,6 +19,26 @@ BlueMoon Sentinel is an offline-first, defensive research project and zero-depen
 
 ---
 
+## Live Execution Previews (macOS M4 Pro — Offline & Read-Only)
+
+### 1. Three-CVE Exposure Intersection & Post-Escape Detection Findings
+![3-CVE Version Intersection and Behavioral Detection Findings](docs/assets/bluemoon-detection-findings.png)
+
+### 2. Verified Upstream V8 Patch Evidence (`CVE-2026-85046` & `CVE-2026-87491`)
+![Upstream V8 Compiler Patch Diff for CVE-2026-85046](docs/assets/cve-2026-85046-v8-patch-diff.png)
+
+*(See [research/patch-analysis.md](research/patch-analysis.md) for the Stage 2 `WasmGetOwnProperty` sandbox diff.)*
+
+### 3. Offline Sysmon JSON/XML CLI Detection & SHA-256 Verification
+![Offline Sysmon JSON/XML Telemetry Detection and SHA-256 Verification](docs/assets/telemetry-detection-and-hashes.png)
+
+### 4. Automated Regression Test Suite (`23 / 23` Passing)
+![Pytest Automated Regression Test Suite](docs/assets/pytest-regression-suite.png)
+
+*(See [docs/DEMO.md](docs/DEMO.md) for the full step-by-step walkthrough and 3-CVE patch-intersection audit output.)*
+
+---
+
 ## Safety & Platform Validation Honesty
 
 - **Strictly Defensive Scope:** Contains **zero** browser exploits, V8 sandbox-escape payloads, shellcode, kernel LPE exploits, process injectors, or malware.

@@ -9,6 +9,8 @@ This document specifies the four behavioral detection rules implemented in `conf
 > [!IMPORTANT]
 > Process-creation rules detect **suspicious post-escape behaviors** (`Classification C — Technical inference`), not in-memory V8 or ALPC exploitation itself. Every alert emitted by `src/detection.py` explicitly sets `cve_exploitation_proven = False`.
 
+![Triggered Post-Escape and Privilege-Escalation Alerts](assets/bluemoon-detection-findings.png)
+
 ### `BM-DET-001` — Browser Spawning Command Interpreter
 - **Detection Objective:** Identify suspicious command-interpreter execution (`cmd.exe`, `powershell.exe`, `pwsh.exe`, `wscript.exe`, `cscript.exe`) directly parented by a Chromium-family browser, upgrading confidence when a `ProcessGuid`-linked descendant performs network retrieval within 120 seconds.
 - **Required Telemetry:** Sysmon Event ID 1 (`Image`, `ParentImage`, `CommandLine`, `ProcessGuid`, `ParentProcessGuid`, `UtcTime`, `Computer`).

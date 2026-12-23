@@ -33,6 +33,8 @@ flowchart LR
   3. `test/mjsunit/regress/regress-crbug-542403045.js` (`+89 / -0`)
 - **Code-Level Fix Mechanics:** `TurboFan` (`JSCallReducer`) and `Maglev` previously permitted inlining `Array.prototype.sort` on polymorphic receiver maps by unioning their `elements_kind` values. The patch enforces that every map in the polymorphic feedback set shares an identical `elements_kind` prior to inlining; mixed-kind call sites fall back safely to the generic runtime sort builtin.
 
+![Stage 1 Upstream V8 Patch Diff — Commit e0562d87](../docs/assets/cve-2026-85046-v8-patch-diff.png)
+
 ---
 
 ## 3. Stage 2 Patch Analysis — `CVE-2026-87491` (`Classification A`)
@@ -49,6 +51,8 @@ flowchart LR
   6. `src/wasm/turboshaft-graph-interface.cc` (`+7 / -11`)
   7. `test/mjsunit/sandbox/regress/regress-543557673.js` (`+125 / -0`)
 - **Code-Level Fix Mechanics:** Deletes the Torque `WasmGetOwnProperty` implementation that called `GetPropertyWithReceiver()` and replaces it with a dedicated CodeStubAssembler (`builtins-wasm-gen.cc`) property lookup that reads own data properties without ever invoking JavaScript getters, restoring consistency with `Turboshaft`'s side-effect-free call descriptor.
+
+![Stage 2 Upstream V8 Sandbox Patch Diff — Commit 36079c36](../docs/assets/cve-2026-87491-v8-sandbox-diff.png)
 
 ---
 

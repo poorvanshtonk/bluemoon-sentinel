@@ -78,7 +78,7 @@ Sysmon Event ID 1 provides **zero direct visibility** into Stages 1 and 2 (in-me
 
 ## 3. Preventive Mitigations & Containment Priorities
 
-1. **Close the Patch Gap (`High Priority`):** Enforce automated updates and mandatory browser relaunch policies to **Google Chrome `>= 153.0.8010.36`** (remediating both `CVE-2026-85046` and `CVE-2026-87491`) and deploy **Microsoft September 2026+ Cumulative Updates** with verified system reboots (`CVE-2026-85880`).
+1. **Close the Patch Gap (`High Priority`):** Enforce automated updates and mandatory browser relaunch policies to **Google Chrome `>= 153.0.8010.37` on Windows/macOS (`>= 153.0.8010.36` on Linux)** (remediating both `CVE-2026-85046` and `CVE-2026-87491`) and deploy **Microsoft September 2026+ Cumulative Updates** with verified system reboots (`CVE-2026-85880`).
 2. **JIT & WebAssembly Attack-Surface Reduction:** Apply Chrome Enterprise policy `JavaScriptJitAllowed = false` (or block JIT on untrusted external origins) for high-risk user groups, disabling `Maglev`, `TurboFan`, and `Turboshaft` optimization attack surfaces.
 3. **Preserve Sandbox Policies & WDAC:** Ban `--no-sandbox` via enterprise group policy and restrict unsigned binaries and unneeded CLI downloaders (`curl.exe`, `bitsadmin.exe`, `certutil.exe`) via WDAC/AppLocker.
 4. **Incident Containment:** Upon confirmed `BM-DET-003` or `BM-DET-004` triage, network-isolate the endpoint via EDR prior to killing processes, preserve volatile memory and SHA-256 artifacts, revoke all browser-cached SSO sessions/DPAPI secrets, and re-image kernel-compromised hosts.
@@ -87,6 +87,6 @@ Sysmon Event ID 1 provides **zero direct visibility** into Stages 1 and 2 (in-me
 
 ## 4. Verifying Remediation Without Running an Exploit
 
-1. Run `python3 -m src.main audit` (or inspect exported Windows inventories from `scripts/windows/collect_inventory.ps1`) to verify browser binaries are `>= 153.0.8010.36` and running processes match the updated version directory.
+1. Run `python3 -m src.main audit` (or inspect exported Windows inventories from `scripts/windows/collect_inventory.ps1`) to verify browser binaries meet the platform-specific target (`>= 153.0.8010.37` on Windows/macOS, `>= 153.0.8010.36` on Linux) and running processes match the updated version directory.
 2. Confirm September 2026+ Windows cumulative update installation via `Get-HotFix` and `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\UBR` against MSRC `CVE-2026-85880` build tables, verifying OS last-boot time postdates patch installation.
 3. Replay synthetic fixtures (`python3 -m src.main analyze fixtures/synthetic_events.json fixtures/synthetic_events.xml`) to verify SIEM/detection rule health safely offline.

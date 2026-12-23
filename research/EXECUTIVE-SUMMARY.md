@@ -27,8 +27,8 @@ BlueMoon required three distinct vulnerabilities across two vendors because mode
 
 | Stage | CVE Identifier | Component & Fix Baseline | Security Boundary Crossed | Classification |
 | :--- | :--- | :--- | :--- | :---: |
-| **Stage 1** | `CVE-2026-85046` | Chromium V8 (`Maglev`/`TurboFan` inline `Array.prototype.sort`); fixed in Chrome `152.0.7977.82` (`.82/.83` Win/Mac) via commit `e0562d87` | Crosses JS type-safety into intra-sandbox V8 heap read/write; contained by the **V8 Heap Sandbox**. | **A** |
-| **Stage 2** | `CVE-2026-87491` | Chromium V8 WebAssembly (`WasmGetOwnProperty` side-effect mismatch); fixed in Chrome `153.0.8010.36` (`.36/.37` Win/Mac) via commit `36079c36` | Crosses the **V8 Heap Sandbox** to achieve native Ring 3 execution inside the renderer; contained by **Site Isolation** and **Windows AppContainer / Untrusted IL**. | **A** |
+| **Stage 1** | `CVE-2026-85046` | Chromium V8 (`Maglev`/`TurboFan` inline `Array.prototype.sort`); fixed in Chrome `152.0.7977.82/.83` (Win/Mac) and `152.0.7977.82` (Linux) via commit `e0562d87` | Crosses JS type-safety into intra-sandbox V8 heap read/write; contained by the **V8 Heap Sandbox**. | **A** |
+| **Stage 2** | `CVE-2026-87491` | Chromium V8 WebAssembly (`WasmGetOwnProperty` side-effect mismatch); fixed in Chrome `153.0.8010.36/.37` (Win/Mac) and `153.0.8010.36` (Linux) via commit `36079c36` | Crosses the **V8 Heap Sandbox** to achieve native Ring 3 execution inside the renderer; contained by **Site Isolation** and **Windows AppContainer / Untrusted IL**. | **A** |
 | **Stage 3** | `CVE-2026-85880` | Windows Kernel ALPC (`RtlpCreateServerAcl` heap buffer overflow); fixed in Sept 2026 cumulative updates (`2026-09-08`) | Crosses **AppContainer / User-to-Kernel (Ring 0)** boundary via reachable ALPC/WNF syscalls to elevate privileges to `NT AUTHORITY\SYSTEM`. | **A / B** |
 
 ---

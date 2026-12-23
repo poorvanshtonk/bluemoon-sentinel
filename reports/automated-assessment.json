@@ -1,6 +1,6 @@
 {
   "schema": "bluemoon-sentinel-security-report-v1",
-  "generated_utc": "2026-12-22T18:59:27Z",
+  "generated_utc": "2026-12-23T19:05:42Z",
   "toolkit": "BlueMoon Sentinel \u2014 Browser-to-Windows Security Research & Detection Toolkit",
   "epistemic_notice": "Classifications: (A) Directly verified evidence, (B) Independently corroborated evidence, (C) Technical inference, (D) Unverified hypothesis. Synthetic or behavioral telemetry detections indicate suspicious process lineage only and never prove in-memory CVE exploitation.",
   "vulnerability_baselines": [
@@ -40,7 +40,7 @@
   ],
   "patch_audit": {
     "schema": "bluemoon-sentinel-patch-audit-v1",
-    "collected_utc": "2026-12-22T18:59:27Z",
+    "collected_utc": "2026-12-23T19:05:42Z",
     "host_os": {
       "system": "Darwin",
       "release": "27.2.0",
@@ -48,7 +48,7 @@
       "machine": "arm64",
       "python_version": "3.15.2",
       "source": "python.platform.mac_ver",
-      "collected_utc": "2026-12-22T18:59:27Z",
+      "collected_utc": "2026-12-23T19:05:42Z",
       "macos_version": "27.2.1"
     },
     "browsers": [
@@ -57,7 +57,7 @@
         "version": "144.0.7559.97",
         "path": "/Applications/Google Chrome.app",
         "source": "macos_bundle_info_plist",
-        "collected_utc": "2026-12-22T18:59:27Z"
+        "collected_utc": "2026-12-23T19:05:42Z"
       }
     ],
     "assessments": [
@@ -66,24 +66,24 @@
         "component": "Google Chrome / Chromium V8",
         "target_scope": "local_host",
         "observed_version": "144.0.7559.97",
-        "required_baseline": "152.0.7977.82",
+        "required_baseline": "152.0.7977.83",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).",
+        "rationale": "Observed Google Chrome 144.0.7559.97 on Darwin is older than verified fixed release 152.0.7977.82 (platform target 152.0.7977.83, 2026-09-03).",
         "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_01882797386.html",
-        "assessed_utc": "2026-12-22T18:59:27Z"
+        "assessed_utc": "2026-12-23T19:05:42Z"
       },
       {
         "cve_id": "CVE-2026-87491",
         "component": "Google Chrome / Chromium V8 WebAssembly",
         "target_scope": "local_host",
         "observed_version": "144.0.7559.97",
-        "required_baseline": "153.0.8010.36",
+        "required_baseline": "153.0.8010.37",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).",
+        "rationale": "Observed Google Chrome 144.0.7559.97 on Darwin is older than verified fixed release 153.0.8010.36 (platform target 153.0.8010.37, 2026-09-08).",
         "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_0808145027.html",
-        "assessed_utc": "2026-12-22T18:59:27Z"
+        "assessed_utc": "2026-12-23T19:05:42Z"
       },
       {
         "cve_id": "CVE-2026-85880",
@@ -95,31 +95,31 @@
         "confidence": "High confidence",
         "rationale": "Local host runs Darwin; Windows ALPC kernel vulnerability CVE-2026-85880 applies only to Microsoft Windows systems.",
         "source_url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880",
-        "assessed_utc": "2026-12-22T18:59:27Z"
+        "assessed_utc": "2026-12-23T19:05:42Z"
       },
       {
         "cve_id": "CVE-2026-85046",
         "component": "Google Chrome / Chromium V8",
         "target_scope": "offline_windows_inventory",
         "observed_version": "152.0.7977.60",
-        "required_baseline": "152.0.7977.82",
+        "required_baseline": "152.0.7977.83",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).",
+        "rationale": "Observed Google Chrome 152.0.7977.60 on Windows is older than verified fixed release 152.0.7977.82 (platform target 152.0.7977.83, 2026-09-03).",
         "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_01882797386.html",
-        "assessed_utc": "2026-12-22T18:59:27Z"
+        "assessed_utc": "2026-12-23T19:05:42Z"
       },
       {
         "cve_id": "CVE-2026-87491",
         "component": "Google Chrome / Chromium V8 WebAssembly",
         "target_scope": "offline_windows_inventory",
         "observed_version": "152.0.7977.60",
-        "required_baseline": "153.0.8010.36",
+        "required_baseline": "153.0.8010.37",
         "status": "outdated_below_verified_baseline",
         "confidence": "High confidence",
-        "rationale": "Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).",
+        "rationale": "Observed Google Chrome 152.0.7977.60 on Windows is older than verified fixed release 153.0.8010.36 (platform target 153.0.8010.37, 2026-09-08).",
         "source_url": "https://chromereleases.googleblog.com/2026/09/stable-channel-update-for-desktop_0808145027.html",
-        "assessed_utc": "2026-12-22T18:59:27Z"
+        "assessed_utc": "2026-12-23T19:05:42Z"
       },
       {
         "cve_id": "CVE-2026-85880",
@@ -131,7 +131,7 @@
         "confidence": "Low confidence",
         "rationale": "Windows build '22000' (version '10.0.22000') has no matching September 2026 KB in recent_hotfixes (['KB5041585']). Because cumulative updates may be superseded by newer rollups and OS build numbers alone cannot prove missing patches, manual UBR/KB verification against MSRC CVE-2026-85880 is required.",
         "source_url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-85880",
-        "assessed_utc": "2026-12-22T18:59:27Z"
+        "assessed_utc": "2026-12-23T19:05:42Z"
       }
     ],
     "chain_intersections": [
@@ -142,7 +142,7 @@
         "stage3_status": "not_applicable_host_os",
         "full_chain_status": "partial_browser_exposure_non_windows_host",
         "confidence": "High confidence",
-        "rationale": "One or more Chromium V8 baselines are outdated on this host, but full BlueMoon browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS."
+        "rationale": "One or more Chromium V8 baselines are outdated or below the platform target on this host, but full BlueMoon browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS."
       },
       {
         "target_scope": "offline_windows_inventory",
@@ -443,7 +443,7 @@
   },
   "evidence_manifest": {
     "schema": "bluemoon-sentinel-evidence-manifest-v1",
-    "created_utc": "2026-12-22T18:59:27Z",
+    "created_utc": "2026-12-23T19:05:42Z",
     "items": [
       {
         "evidence_id": "EVID-001",
@@ -452,9 +452,9 @@
         "origin": "verified_vendor_patch_baseline_config",
         "epistemic_category": "A",
         "classification_meaning": "Directly verified evidence",
-        "collected_utc": "2026-12-22T18:59:27Z",
-        "sha256": "dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3",
-        "size_bytes": 4340,
+        "collected_utc": "2026-12-23T19:05:42Z",
+        "sha256": "bf58486d36a853c307ba6aafbfeb8e9cfcfc444f9a816bea941c5c762a80cdb9",
+        "size_bytes": 4734,
         "redacted": true,
         "notes": "Configured Chromium and MSRC patch baselines"
       },
@@ -465,7 +465,7 @@
         "origin": "defensive_behavioral_rule_config",
         "epistemic_category": "C",
         "classification_meaning": "Technical inference",
-        "collected_utc": "2026-12-22T18:59:27Z",
+        "collected_utc": "2026-12-23T19:05:42Z",
         "sha256": "5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8",
         "size_bytes": 8277,
         "redacted": true,
@@ -478,7 +478,7 @@
         "origin": "offline_windows_inventory_fixture",
         "epistemic_category": "B",
         "classification_meaning": "Independently corroborated evidence",
-        "collected_utc": "2026-12-22T18:59:27Z",
+        "collected_utc": "2026-12-23T19:05:42Z",
         "sha256": "6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b",
         "size_bytes": 699,
         "redacted": true,
@@ -491,7 +491,7 @@
         "origin": "synthetic_sysmon_telemetry_fixture",
         "epistemic_category": "B",
         "classification_meaning": "Independently corroborated evidence",
-        "collected_utc": "2026-12-22T18:59:27Z",
+        "collected_utc": "2026-12-23T19:05:42Z",
         "sha256": "8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72",
         "size_bytes": 3979,
         "redacted": true,
@@ -504,7 +504,7 @@
         "origin": "synthetic_sysmon_telemetry_fixture",
         "epistemic_category": "B",
         "classification_meaning": "Independently corroborated evidence",
-        "collected_utc": "2026-12-22T18:59:27Z",
+        "collected_utc": "2026-12-23T19:05:42Z",
         "sha256": "62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1",
         "size_bytes": 2347,
         "redacted": true,

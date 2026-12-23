@@ -46,6 +46,7 @@ All technical claims in **BlueMoon Sentinel** are anchored to the primary vendor
 | BlueMoon combined all three CVEs across multiple espionage clusters during the Aug–Sept 2026 patch gap, targeting `RtlpCreateServerAcl`. | **B** | `High confidence` | `SRC-07`, `SRC-08` |
 | Reference repo `tests/test_hunt_chain.py` fails out-of-the-box with `ImportError` (`time_near` vs `near`). | **A** | `High confidence` | Direct local execution on `SRC-09` (`919a14e4...`) |
 | Local development host (`MacBook Pro M4 Pro`, macOS) runs Chrome `144.0.7559.97` (outdated on Stages 1–2; inapplicable on Stage 3). | **A** | `High confidence` | Direct read-only execution of `src/patch_audit.py` |
+| Platform-aware baseline auditing, Sysmon JSON/XML parsing, rules `BM-DET-001..004`, SHA-256 hashing, and PII redaction pass **23 / 23** automated regression tests. | **A / B** | `High confidence` | `unittest` & `pytest` suites (`tests/test_*.py`, `23 / 23` passing) |
 | `--type=renderer` spawning an external binary (`BM-DET-003`) or `SYSTEM` browser child (`BM-DET-004`) indicates post-escape boundary failure, not CVE proof. | **C** | `High confidence` | `DOC-03`, `DOC-04`, `src/detection.py` |
 | Exact heap-grooming coupling from Stage 1 (`CVE-2026-85046`) into Stage 2 (`CVE-2026-87491`) (`HYP-01`). | **D** | `UNVERIFIED` | Raw landing-page exploit script not public |
 | Exact `ntoskrnl.exe` binary patch check inside `RtlpCreateServerAcl` (`HYP-03`) and live Windows collector execution. | **D** | `UNVERIFIED` | Closed-source kernel; macOS-only development host |

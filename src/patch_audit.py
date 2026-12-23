@@ -225,10 +225,17 @@ def evaluate_browser_cve(
     browsers: list[BrowserRecord],
     target_scope: str = "local_host",
 ) -> list[PatchAssessment]:
-    """Evaluate browser versions against verified CVE minimum fixed versions."""
+    """Evaluate browser versions against platform-specific CVE fixed baselines.
+
+    Avoids marking a Windows or macOS installation as patched based on a lower
+    Linux version when Google announces a split rollout (e.g., .82 on Linux vs.
+    .82/.83 on Windows and Mac).
+    """
     ts = utc_now_iso()
     chrome_baselines = cve_meta.get("fixed_browser_versions", {}).get("Google Chrome", {})
     baseline_ver = chrome_baselines.get(os_name, "")
+    split_floors = cve_meta.get("split_rollout_floor_versions", {}).get("Google Chrome", {})
+    split_floor_ver = split_floors.get(os_name, "")
     source_url = str(cve_meta.get("advisory_url") or cve_meta.get("source_url", ""))
     component = str(cve_meta.get("product", "Chromium V8"))
 
@@ -279,15 +286,24 @@ def evaluate_browser_cve(
             status = "patched"
             conf = "High confidence"
             rationale = (
-                f"Observed Google Chrome {record.version} meets or exceeds verified minimum fixed release "
-                f"{baseline_ver} ({cve_meta.get('advisory_date', 'vendor advisory')})."
+                f"Observed Google Chrome {record.version} on {os_name} meets or exceeds the verified "
+                f"platform-specific fixed baseline {baseline_ver} ({cve_meta.get('advisory_date', 'vendor advisory')})."
+            )
+        elif split_floor_ver and (split_cmp := compare_versions(record.version, split_floor_ver)) is not None and split_cmp >= 0:
+            status = "ambiguous_split_rollout_requires_platform_target"
+            conf = "Medium confidence"
+            rationale = (
+                f"Observed Google Chrome {record.version} on {os_name} falls inside Google's split desktop rollout "
+                f"({split_floor_ver}/{baseline_ver.split('.')[-1]} for Windows/Mac vs. {split_floor_ver} for Linux). "
+                f"Refusing to mark {os_name} as patched using the Linux floor; update to >= {baseline_ver}."
             )
         else:
+            floor_shown = split_floor_ver or baseline_ver
             status = "outdated_below_verified_baseline"
             conf = "High confidence"
             rationale = (
-                f"Observed Google Chrome {record.version} is older than verified minimum fixed release "
-                f"{baseline_ver} ({cve_meta.get('advisory_date', 'vendor advisory')})."
+                f"Observed Google Chrome {record.version} on {os_name} is older than verified fixed release "
+                f"{floor_shown} (platform target {baseline_ver}, {cve_meta.get('advisory_date', 'vendor advisory')})."
             )
         results.append(
             PatchAssessment(
@@ -321,13 +337,18 @@ def evaluate_chain_intersection(
     s2 = by_cve.get("CVE-2026-87491", "unassessed")
     s3 = by_cve.get("CVE-2026-85880", "unassessed")
 
+    unpatched_browser_states = {
+        "outdated_below_verified_baseline",
+        "ambiguous_split_rollout_requires_platform_target",
+    }
+
     if s3 == "not_applicable_host_os":
-        if s1 == "outdated_below_verified_baseline" or s2 == "outdated_below_verified_baseline":
+        if s1 in unpatched_browser_states or s2 in unpatched_browser_states:
             verdict = "partial_browser_exposure_non_windows_host"
             conf = "High confidence"
             rationale = (
-                "One or more Chromium V8 baselines are outdated on this host, but full BlueMoon "
-                "browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS."
+                "One or more Chromium V8 baselines are outdated or below the platform target on this host, but full "
+                "BlueMoon browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS."
             )
         else:
             verdict = "chain_inapplicable_non_windows_host"
@@ -337,13 +358,13 @@ def evaluate_chain_intersection(
         if s1 == "patched" and s2 == "patched" and s3 == "patched":
             verdict = "chain_remediated_all_stages_patched"
             conf = "High confidence"
-            rationale = "All three CVE stages meet verified vendor patch baselines."
-        elif s1 == "patched" and s2 == "outdated_below_verified_baseline":
+            rationale = "All three CVE stages meet verified platform-specific vendor patch baselines."
+        elif s1 == "patched" and s2 in unpatched_browser_states:
             verdict = "partial_exposure_stage1_patched_stage2_outdated"
             conf = "High confidence"
             rationale = (
-                "Stage 1 (CVE-2026-85046) is patched, interrupting the full 3-CVE sequence as reported, "
-                "though Stage 2 (CVE-2026-87491) remains below 153.0.8010.36 and requires remediation."
+                "Stage 1 (CVE-2026-85046) meets the platform baseline, interrupting the full 3-CVE sequence as reported, "
+                "though Stage 2 (CVE-2026-87491) has not reached the platform-verified target and requires remediation."
             )
         else:
             verdict = "chain_broken_at_patched_stage"
@@ -352,7 +373,7 @@ def evaluate_chain_intersection(
                 f"At least one required chain stage is verified patched (Stage 1={s1}, Stage 2={s2}, Stage 3={s3}), "
                 "preventing full three-stage traversal while any remaining unpatched component still warrants updating."
             )
-    elif s1 == "outdated_below_verified_baseline" and s2 == "outdated_below_verified_baseline":
+    elif s1 in unpatched_browser_states and s2 in unpatched_browser_states:
         if s3 == "unknown_requires_kb_verification":
             verdict = "browser_stages_outdated_kernel_kb_unverified"
             conf = "Low confidence"

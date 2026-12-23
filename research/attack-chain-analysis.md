@@ -45,14 +45,15 @@ flowchart TD
 
 A system's exposure to the **complete BlueMoon browser-to-SYSTEM exploit chain** cannot be inferred from a single version check. Full chain traversal requires the simultaneous **intersection** of unpatched states across all three stages (`evaluate_chain_intersection` in `src/patch_audit.py`):
 
-$$\text{Full Chain Exposure} \iff (\text{OS} = \text{Windows}) \land (\text{Chrome} < 152.0.7977.82) \land (\text{Chrome} < 153.0.8010.36) \land (\text{Sept 2026 Windows KB Missing})$$
+$$\text{Full Chain Exposure} \iff (\text{OS} = \text{Windows}) \land (\text{Chrome} < 152.0.7977.83) \land (\text{Chrome} < 153.0.8010.37) \land (\text{Sept 2026 Windows KB Missing})$$
 
 | Target Scenario | Stage 1 (`85046`) | Stage 2 (`87491`) | Stage 3 (`85880`) | Joint Chain Verdict (`src/patch_audit.py`) | Technical Interpretation (`C`) |
 | :--- | :---: | :---: | :---: | :--- | :--- |
 | **macOS / Linux with Chrome `144.0.7559.97`** | Outdated | Outdated | Not Applicable | `partial_browser_exposure_non_windows_host` | Browser V8 flaws exist locally and require patching, but Windows ALPC kernel escalation cannot execute on macOS/Linux. |
 | **Windows 11 (`22000`), Chrome `152.0.7977.60`, Pre-Sept KB list only** | Outdated | Outdated | Unknown (KB Unverified) | `browser_stages_outdated_kernel_kb_unverified` | Browser stages are exposed, but absent KBs in a truncated hotfix list may reflect rollup supersedence; manual UBR/MSRC check required. |
-| **Windows 11, Chrome `152.0.7977.82/.83` (Sept 3–7 window)** | **Patched** | Outdated | Unpatched / Unknown | `partial_exposure_stage1_patched_stage2_outdated` | Stage 1 is remediated (breaking the exact 3-CVE chain), but Stage 2 remains exposed until Chrome `153.0.8010.36`. |
-| **Windows 11 + `KB5122882` + Chrome `>= 153.0.8010.36`** | **Patched** | **Patched** | **Patched** | `chain_remediated_all_stages_patched` | All three stages meet verified vendor baselines. |
+| **Windows 11, Chrome `152.0.7977.82` (Split `.82/.83` floor)** | Ambiguous Split Rollout | Outdated | Unpatched / Unknown | `browser_stages_outdated_kernel_kb_unverified` | `.82` is fixed on Linux, but Windows requires `.83` to avoid false negatives across split `.82/.83` tracks. |
+| **Windows 11, Chrome `152.0.7977.83` (Sept 3–7 window)** | **Patched** | Outdated | Unpatched / Unknown | `partial_exposure_stage1_patched_stage2_outdated` | Stage 1 meets the Windows `.83` target (breaking the exact 3-CVE chain), while Stage 2 remains exposed until `153.0.8010.37`. |
+| **Windows 11 + `KB5122882` + Chrome `>= 153.0.8010.37`** | **Patched** | **Patched** | **Patched** | `chain_remediated_all_stages_patched` | All three stages meet verified platform-specific vendor baselines. |
 
 ---
 

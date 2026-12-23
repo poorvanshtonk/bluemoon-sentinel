@@ -34,7 +34,7 @@ Public reporting by Proofpoint (*Once in a BlueMoon*) and Volexity (*Mind the (P
 | Stage | CVE ID | Component & Category | Fixed Release / Advisory Date | Confidence & Epistemic Label |
 | :--- | :--- | :--- | :--- | :--- |
 | **Stage 1** | `CVE-2026-85046` | Chromium V8 (`Maglev` / `TurboFan`) — Type Confusion (`CWE-843`), High (`8.8`) | Chrome `152.0.7977.82` (Linux) / `.83` (Win/Mac), `2026-09-03` | `High confidence` (**Category A & B**) |
-| **Stage 2** | `CVE-2026-87491` | Chromium V8 WebAssembly (`Turboshaft`) — Memory Buffer Errors (`CWE-787`), High (`8.8`) | Chrome `153.0.8010.36` / `.37`, `2026-09-08` | `High confidence` (**Category A & B**) |
+| **Stage 2** | `CVE-2026-87491` | Chromium V8 WebAssembly (`Turboshaft`) — Memory Buffer Errors (`CWE-787`), High (`8.8`) | Chrome `153.0.8010.36` (Linux) / `.37` (Win/Mac), `2026-09-08` | `High confidence` (**Category A & B**) |
 | **Stage 3** | `CVE-2026-85880` | Windows Kernel ALPC (`RtlpCreateServerAcl`) — Memory Buffer Errors (`CWE-122`), High (`7.8`) | Microsoft Sept 2026 Cumulative Updates, `2026-09-08` | `High confidence` on advisory (**Category A**); `Medium confidence` on binary internals (**Category C**) |
 
 Detailed per-CVE analyses reside in `research/CVE-2026-85046.md`, `research/CVE-2026-87491.md`, and `research/CVE-2026-85880.md`.
@@ -112,13 +112,13 @@ All evaluated configs and fixtures were hashed with SHA-256 and recorded in `evi
 
 | Evidence ID | Path | Epistemic Category | SHA-256 |
 | :--- | :--- | :--- | :--- |
-| `EVID-001` | `config/patch_baselines.json` | `A` (Directly verified evidence) | `dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3` |
+| `EVID-001` | `config/patch_baselines.json` | `A` (Directly verified evidence) | `bf58486d36a853c307ba6aafbfeb8e9cfcfc444f9a816bea941c5c762a80cdb9` |
 | `EVID-002` | `config/detection_rules.json` | `C` (Technical inference) | `5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8` |
 | `EVID-003` | `fixtures/synthetic_windows_inventory.json` | `B` (Independently corroborated evidence) | `6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b` |
 | `EVID-004` | `fixtures/synthetic_events.json` | `B` (Independently corroborated evidence) | `8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72` |
 | `EVID-005` | `fixtures/synthetic_events.xml` | `B` (Independently corroborated evidence) | `62de81a9adde9d3b6adc367abfe2e4ea58bc12f81594c55481edc97a0dbbddb1` |
 
-*Interpretation Boundary:* These artifacts prove upstream patch structure, local Chrome baseline gap (`144.0.7559.97 < 153.0.8010.36`), and deterministic detection logic; they do **not** prove live CVE exploitation.
+*Interpretation Boundary:* These artifacts prove upstream patch structure, local Chrome baseline gap (`144.0.7559.97 < 153.0.8010.37` macOS target), and deterministic detection logic; they do **not** prove live CVE exploitation.
 
 ---
 
@@ -136,7 +136,7 @@ Every emitted `DetectionFinding` explicitly sets `cve_exploitation_proven: False
 
 ## 13. Mitigation Recommendations
 
-1. **Close the Browser Patch Gap:** Enforce enterprise auto-update and mandatory relaunch policies to keep Chromium browsers at **`>= 153.0.8010.36`** within 24–48 hours of security releases (`High confidence`).
+1. **Close the Browser Patch Gap:** Enforce enterprise auto-update and mandatory relaunch policies to keep Chromium browsers at **`>= 153.0.8010.37` on Windows/macOS (`>= 153.0.8010.36` on Linux)** within 24–48 hours of security releases (`High confidence`).
 2. **Harden High-Risk Profiles via JIT/Wasm Policy:** Disable V8 JIT (`JavaScriptJitAllowed = false`) for untrusted web origins on high-risk endpoints, neutralizing compiler optimization bugs in `Maglev`, `TurboFan`, and `Turboshaft` (`High confidence`).
 3. **Kernel Patching & Application Control:** Apply September 2026+ Windows cumulative updates (with reboot verification) and restrict arbitrary script/transfer utility spawning via WDAC/AppLocker.
 4. **Incident Containment:** On `BM-DET-003` or `BM-DET-004` alerts, isolate host network connectivity immediately, preserve volatile memory/process state, revoke browser SSO tokens, and re-image confirmed kernel-compromised systems.
@@ -146,7 +146,7 @@ Every emitted `DetectionFinding` explicitly sets `cve_exploitation_proven: False
 ## 14. Patch Verification
 
 Remediation is verified safely without running exploits via `src/patch_audit.py`:
-- **Chromium:** Parses dotted release tuples and verifies `>= 152.0.7977.82` (`CVE-2026-85046`, `.82/.83` Windows/macOS rollout) and `>= 153.0.8010.36` (`CVE-2026-87491`, `.36/.37` Windows/macOS rollout). Malformed versions return `unknown_version_format`.
+- **Chromium:** Parses dotted release tuples with platform-aware split-rollout baselines (`>= 152.0.7977.82` on Linux vs. `>= 152.0.7977.83` on Windows/macOS for `CVE-2026-85046`; `>= 153.0.8010.36` on Linux vs. `>= 153.0.8010.37` on Windows/macOS for `CVE-2026-87491`). Malformed versions return `unknown_version_format`.
 - **Windows (`CVE-2026-85880`):** Checks installed hotfixes against verified September 2026 KBs (`KB5122876`, `KB5122882`, etc.). If no matching KB appears on build `22000`, the auditor returns `unknown_requires_kb_verification` rather than inferring vulnerability from the major OS build number alone.
 - **V8 Source Checkouts:** `verify_v8_commit_provenance()` validates commit SHAs and changed file sets in local `v8` Git repositories via read-only `git rev-parse` and `git diff-tree`.
 

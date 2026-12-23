@@ -1,6 +1,6 @@
 {
   "schema": "bluemoon-sentinel-patch-baselines-v1",
-  "last_verified_utc": "2026-12-23T00:00:00Z",
+  "last_verified_utc": "2026-12-23T19:00:00Z",
   "vulnerabilities": {
     "CVE-2026-85046": {
       "title": "V8 JIT Inline Array.prototype.sort Type Confusion",
@@ -14,12 +14,18 @@
       "cisa_kev_added": "2026-09-04",
       "fixed_browser_versions": {
         "Google Chrome": {
-          "Darwin": "152.0.7977.82",
-          "Windows": "152.0.7977.82",
+          "Darwin": "152.0.7977.83",
+          "Windows": "152.0.7977.83",
           "Linux": "152.0.7977.82"
         }
       },
-      "fixed_version_rollout_note": "152.0.7977.82/.83 for Windows and Mac; 152.0.7977.82 for Linux",
+      "split_rollout_floor_versions": {
+        "Google Chrome": {
+          "Darwin": "152.0.7977.82",
+          "Windows": "152.0.7977.82"
+        }
+      },
+      "fixed_version_rollout_note": "152.0.7977.82/.83 for Windows and Mac (conservative platform baseline .83); 152.0.7977.82 for Linux",
       "upstream_patch": {
         "repository": "https://github.com/v8/v8",
         "commit_sha": "e0562d87ad9c17042b581582c99237d798572e67",
@@ -46,12 +52,18 @@
       "cisa_kev_added": "2026-09-09",
       "fixed_browser_versions": {
         "Google Chrome": {
-          "Darwin": "153.0.8010.36",
-          "Windows": "153.0.8010.36",
+          "Darwin": "153.0.8010.37",
+          "Windows": "153.0.8010.37",
           "Linux": "153.0.8010.36"
         }
       },
-      "fixed_version_rollout_note": "153.0.8010.36/.37 for Windows and Mac; 153.0.8010.36 for Linux",
+      "split_rollout_floor_versions": {
+        "Google Chrome": {
+          "Darwin": "153.0.8010.36",
+          "Windows": "153.0.8010.36"
+        }
+      },
+      "fixed_version_rollout_note": "153.0.8010.36/.37 for Windows and Mac (conservative platform baseline .37); 153.0.8010.36 for Linux",
       "upstream_patch": {
         "repository": "https://github.com/v8/v8",
         "commit_sha": "36079c36283aaf3d0cee0797e46ddc278988f7f2",

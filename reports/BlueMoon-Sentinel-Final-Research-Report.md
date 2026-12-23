@@ -84,7 +84,7 @@ flowchart TD
 ### Stage Transitions & Three-CVE Version Intersection
 - **Necessity of Sequential Stages (`C`):** Stage 1 alone cannot escape the V8 Heap Sandbox's 32-bit compressed pointers; Stages 1+2 alone remain trapped inside the Windows Renderer `AppContainer` (`Untrusted` IL); Stage 3 (`Local` vector) cannot be reached from JavaScript without Stage 2's native Ring 3 execution.
 - **Unverified Coupling (`HYP-01`, `D`):** Because the raw BlueMoon landing page is unavailable publicly, whether Stage 2 strictly required Stage 1's heap primitives or used Stage 1 for reliability remains **`UNVERIFIED`**.
-- **Version Intersection Rule (`src/patch_audit.py`):** Full chain exposure requires concurrent exposure across **all three** stages on a Windows host (`OS == Windows` AND `Chrome < 152.0.7977.82` AND `Chrome < 153.0.8010.36` AND `Sept 2026 Windows KB missing`). Outdated Chrome on macOS yields `partial_browser_exposure_non_windows_host`, and an unverified Windows KB list yields `browser_stages_outdated_kernel_kb_unverified` rather than overclaiming full-chain vulnerability.
+- **Version Intersection Rule (`src/patch_audit.py`):** Full chain exposure requires concurrent exposure across **all three** stages on a Windows host (`OS == Windows` AND `Chrome < 152.0.7977.83` AND `Chrome < 153.0.8010.37` AND `Sept 2026 Windows KB missing`), using platform-aware comparison so a Windows/macOS host on `.82` or `.36` is never falsely marked `patched` based on the Linux floor. Outdated Chrome on macOS yields `partial_browser_exposure_non_windows_host`, and an unverified Windows KB list yields `browser_stages_outdated_kernel_kb_unverified` rather than overclaiming full-chain vulnerability.
 
 ---
 
@@ -157,7 +157,7 @@ Every alert sets `cve_exploitation_proven: False` and includes analyst investiga
 
 - **Reference Repo Baseline Audit (`A`):** Reproduced an out-of-the-box `ImportError` (`time_near` vs `near`) in `AmpedWasTaken/BlueMoon-Windows-Exploit-Chain` (`919a14e4...`) and resolved it in `src/detection.py`.
 - **Automated Regression Suite (`B`):** **23 / 23 unit and integration tests pass** under both `python3 -m unittest discover -s tests -v` and `./.venv/bin/pytest -v`, plus GitHub Actions CI across Python `3.11` and `3.12`.
-- **Verified Test Scenarios:** `.82/.83` Chrome baseline boundaries, three-CVE chain intersection states, JSON/NDJSON/XML parsing, >4 KiB padded `DOCTYPE` blocking, null-GUID (`{00000000-...}`) and cross-host correlation rejection, zero false positives on benign baselines (`notepad.exe`, `--type=renderer` self-spawn, `GoogleUpdate.exe` under `SYSTEM`), SHA-256 hashing, and path-safe PII/`Bearer` redaction.
+- **Verified Test Scenarios:** Platform-aware `.82/.83` and `.36/.37` Chrome split-rollout boundaries (Linux vs. Windows/macOS), three-CVE chain intersection states, JSON/NDJSON/XML parsing, >4 KiB padded `DOCTYPE` blocking, null-GUID (`{00000000-...}`) and cross-host correlation rejection, zero false positives on benign baselines (`notepad.exe`, `--type=renderer` self-spawn, `GoogleUpdate.exe` under `SYSTEM`), SHA-256 hashing, and path-safe PII/`Bearer` redaction.
 
 ---
 
@@ -167,7 +167,7 @@ Every alert sets `cve_exploitation_proven: False` and includes analyst investiga
 
 | ID | Artifact | Tier | Size (B) | Verified SHA-256 Digest |
 | :--- | :--- | :---: | ---: | :--- |
-| `EVID-001` | `config/patch_baselines.json` | `A` | 4340 | `dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3` |
+| `EVID-001` | `config/patch_baselines.json` | `A` | 4734 | `bf58486d36a853c307ba6aafbfeb8e9cfcfc444f9a816bea941c5c762a80cdb9` |
 | `EVID-002` | `config/detection_rules.json` | `C` | 8277 | `5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8` |
 | `EVID-003` | `fixtures/synthetic_windows_inventory.json` | `B` | 699 | `6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b` |
 | `EVID-004` | `fixtures/synthetic_events.json` | `B` | 3979 | `8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72` |
@@ -177,7 +177,7 @@ Every alert sets `cve_exploitation_proven: False` and includes analyst investiga
 
 ## 13. Mitigations
 
-1. **Rapid Patch-Gap Governance:** Enforce enterprise auto-updates and 24–48h relaunch deadlines to **Chrome `>= 153.0.8010.36`** and **Microsoft September 2026+ Cumulative Updates** (verifying post-patch reboot completion).
+1. **Rapid Patch-Gap Governance:** Enforce enterprise auto-updates and 24–48h relaunch deadlines to **Chrome `>= 153.0.8010.37` on Windows/macOS (`>= 153.0.8010.36` on Linux)** and **Microsoft September 2026+ Cumulative Updates** (verifying post-patch reboot completion).
 2. **JIT & WebAssembly Hardening:** Disable V8 JIT (`JavaScriptJitAllowed = false`) on untrusted external sites for high-risk personas, neutralizing `Maglev`, `TurboFan`, and `Turboshaft` optimization vulnerabilities.
 3. **Sandbox & Application Control:** Prohibit `--no-sandbox` via policy and restrict unsigned binaries and unneeded CLI downloaders under WDAC/AppLocker.
 4. **Incident Containment:** On confirmed `BM-DET-003`/`004` alerts, network-contain the host via EDR, preserve volatile browser memory, revoke DPAPI/SSO sessions, and re-image confirmed kernel-compromised endpoints.

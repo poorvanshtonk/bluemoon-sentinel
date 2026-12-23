@@ -64,4 +64,4 @@ flowchart LR
 | **Site Isolation** | Limits impact to current origin | Limits native renderer access to current site | Bypassed once Ring 0 LPE succeeds |
 | **V8 Heap Sandbox** | Contains intra-cage memory R/W | Target boundary crossed by Stage 2 | N/A (Ring 0) |
 | **Renderer AppContainer + Win32k Lockdown** | Contains renderer | Blocks `win32kfull.sys` kernel attack surface | Does **not** block core `ntoskrnl.exe` ALPC syscalls |
-| **Chrome `>= 153.0.8010.36` + Sept 2026 Windows KB** | **Remediated (`A`)** | **Remediated (`A`)** | **Remediated (`A`)** |
+| **Chrome `>= 153.0.8010.37` (Win/Mac) / `.36` (Linux) + Sept 2026 Windows KB** | **Remediated (`A`)** | **Remediated (`A`)** | **Remediated (`A`)** |

@@ -61,6 +61,6 @@ flowchart LR
 - **Vendor Release (`Classification A`):** Microsoft September 2026 Patch Tuesday cumulative updates (`2026-09-08`, MSRC `CVE-2026-85880`).
 - **Closed-Source Constraint (`Classification D — UNVERIFIED`):** Microsoft does not publish source diffs for `ntoskrnl.exe` (`RtlpCreateServerAcl`); binary diffing was not conducted on macOS (`HYP-03`).
 - **Non-Exploiting Verification Rules (`src/patch_audit.py`):**
-  1. **Minimum Fixed Browser Baselines:** Verify Chrome `>= 152.0.7977.82` for `CVE-2026-85046` and `>= 153.0.8010.36` for `CVE-2026-87491`.
+  1. **Platform-Aware Fixed Browser Baselines:** Verify Chrome `>= 152.0.7977.82` on Linux and `>= 152.0.7977.83` on Windows/macOS for `CVE-2026-85046`, and `>= 153.0.8010.36` on Linux vs. `>= 153.0.8010.37` on Windows/macOS for `CVE-2026-87491` (preventing a Windows/macOS host on the `.82` or `.36` split-rollout floor from being marked patched based on the Linux baseline).
   2. **Windows KB / UBR Verification:** Verify installed September 2026+ cumulative update KBs (`Get-HotFix` / `scripts/windows/collect_inventory.ps1`) or OS Update Build Revision (`UBR`) against MSRC build tables, and verify a system reboot occurred post-installation. Never classify a host vulnerable from base build numbers (`19045`, `22000`) alone.
   3. **Local V8 Git Provenance:** Run `python3 -m src.main audit --v8-repo /path/to/v8` to verify commit SHAs and changed file lists via read-only `git rev-parse` and `git diff-tree`.

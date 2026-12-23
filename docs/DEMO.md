@@ -177,7 +177,7 @@ shasum -a 256 \
 Actual output (matching `evidence/evidence_manifest.json` 1:1):
 
 ```text
-dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3  config/patch_baselines.json
+bf58486d36a853c307ba6aafbfeb8e9cfcfc444f9a816bea941c5c762a80cdb9  config/patch_baselines.json
 5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8  config/detection_rules.json
 6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b  fixtures/synthetic_windows_inventory.json
 8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72  fixtures/synthetic_events.json

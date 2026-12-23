@@ -26,36 +26,61 @@ class PatchAuditTests(unittest.TestCase):
         self.baselines = load_patch_baselines(BASELINES_PATH)
 
     def test_version_parsing_and_comparison(self) -> None:
-        self.assertEqual(parse_version_tuple("152.0.7977.82"), (152, 0, 7977, 82))
+        self.assertEqual(parse_version_tuple("152.0.7977.83"), (152, 0, 7977, 83))
         self.assertIsNone(parse_version_tuple("152.0.beta.1"))
         self.assertIsNone(parse_version_tuple(""))
-        self.assertEqual(compare_versions("152.0.7977.81", "152.0.7977.82"), -1)
-        self.assertEqual(compare_versions("152.0.7977.82", "152.0.7977.82"), 0)
+        self.assertEqual(compare_versions("152.0.7977.82", "152.0.7977.83"), -1)
+        self.assertEqual(compare_versions("152.0.7977.83", "152.0.7977.83"), 0)
         self.assertEqual(compare_versions("153.0.8010.37", "153.0.8010.36"), 1)
         self.assertIsNone(compare_versions("unknown", "153.0.8010.36"))
 
-    def test_browser_cve_evaluation_states_including_82_rollout(self) -> None:
+    def test_platform_aware_browser_cve_evaluation_states(self) -> None:
         cve_85046 = self.baselines["vulnerabilities"]["CVE-2026-85046"]
         cve_87491 = self.baselines["vulnerabilities"]["CVE-2026-87491"]
         outdated = [BrowserRecord("Google Chrome", "152.0.7977.60", "/app", "test", "2026-12-23T00:00:00Z")]
-        stage1_only_fixed = [BrowserRecord("Google Chrome", "152.0.7977.82", "/app", "test", "2026-12-23T00:00:00Z")]
-        both_fixed = [BrowserRecord("Google Chrome", "153.0.8010.36", "/app", "test", "2026-12-23T00:00:00Z")]
+        ver_82 = [BrowserRecord("Google Chrome", "152.0.7977.82", "/app", "test", "2026-12-23T00:00:00Z")]
+        ver_83 = [BrowserRecord("Google Chrome", "152.0.7977.83", "/app", "test", "2026-12-23T00:00:00Z")]
+        ver_153_36 = [BrowserRecord("Google Chrome", "153.0.8010.36", "/app", "test", "2026-12-23T00:00:00Z")]
+        ver_153_37 = [BrowserRecord("Google Chrome", "153.0.8010.37", "/app", "test", "2026-12-23T00:00:00Z")]
         malformed = [BrowserRecord("Google Chrome", "custom-dev-build", "/app", "test", "2026-12-23T00:00:00Z")]
 
+        # Below .82 is outdated everywhere
         self.assertEqual(
             evaluate_browser_cve("CVE-2026-85046", cve_85046, "Darwin", outdated)[0].status,
             "outdated_below_verified_baseline",
         )
+        # .82 is patched on Linux, but NOT marked patched on Windows or Darwin (.82/.83 split rollout requires .83)
         self.assertEqual(
-            evaluate_browser_cve("CVE-2026-85046", cve_85046, "Windows", stage1_only_fixed)[0].status,
+            evaluate_browser_cve("CVE-2026-85046", cve_85046, "Linux", ver_82)[0].status,
             "patched",
         )
         self.assertEqual(
-            evaluate_browser_cve("CVE-2026-87491", cve_87491, "Windows", stage1_only_fixed)[0].status,
-            "outdated_below_verified_baseline",
+            evaluate_browser_cve("CVE-2026-85046", cve_85046, "Windows", ver_82)[0].status,
+            "ambiguous_split_rollout_requires_platform_target",
         )
         self.assertEqual(
-            evaluate_browser_cve("CVE-2026-87491", cve_87491, "Darwin", both_fixed)[0].status,
+            evaluate_browser_cve("CVE-2026-85046", cve_85046, "Darwin", ver_82)[0].status,
+            "ambiguous_split_rollout_requires_platform_target",
+        )
+        self.assertEqual(
+            evaluate_browser_cve("CVE-2026-85046", cve_85046, "Windows", ver_83)[0].status,
+            "patched",
+        )
+        self.assertEqual(
+            evaluate_browser_cve("CVE-2026-85046", cve_85046, "Darwin", ver_83)[0].status,
+            "patched",
+        )
+        # .36 is patched on Linux for CVE-2026-87491, while Windows/Darwin require .37 to avoid Linux-baseline false negatives
+        self.assertEqual(
+            evaluate_browser_cve("CVE-2026-87491", cve_87491, "Linux", ver_153_36)[0].status,
+            "patched",
+        )
+        self.assertEqual(
+            evaluate_browser_cve("CVE-2026-87491", cve_87491, "Windows", ver_153_36)[0].status,
+            "ambiguous_split_rollout_requires_platform_target",
+        )
+        self.assertEqual(
+            evaluate_browser_cve("CVE-2026-87491", cve_87491, "Darwin", ver_153_37)[0].status,
             "patched",
         )
         self.assertEqual(
@@ -79,6 +104,16 @@ class PatchAuditTests(unittest.TestCase):
         self.assertEqual(results["CVE-2026-85880"].status, "unknown_requires_kb_verification")
         ix_unverified = evaluate_chain_intersection(assessments_unverified, "win_unverified")
         self.assertEqual(ix_unverified.full_chain_status, "browser_stages_outdated_kernel_kb_unverified")
+
+        # Windows .82 is NOT marked patched for Stage 1 (requires .83 on Windows)
+        split_inv = {
+            "windows": {"build_number": "22000", "version": "10.0.22000", "recent_hotfixes": []},
+            "browsers": [{"filename": "chrome.exe", "version": "152.0.7977.82"}],
+        }
+        assessments_split = audit_windows_inventory(split_inv, self.baselines, target_label="win_split")
+        ix_split = evaluate_chain_intersection(assessments_split, "win_split")
+        self.assertEqual(ix_split.stage1_status, "ambiguous_split_rollout_requires_platform_target")
+        self.assertEqual(ix_split.full_chain_status, "browser_stages_outdated_kernel_kb_unverified")
 
         partial_inv = {
             "windows": {"build_number": "22000", "version": "10.0.22000", "recent_hotfixes": []},

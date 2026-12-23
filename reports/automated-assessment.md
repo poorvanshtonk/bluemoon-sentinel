@@ -1,6 +1,6 @@
 # BlueMoon Sentinel — Automated Security & Telemetry Assessment Report
 
-- **Generated (UTC):** `2026-12-22T18:59:27Z`
+- **Generated (UTC):** `2026-12-23T19:05:42Z`
 - **Schema:** `bluemoon-sentinel-security-report-v1`
 - **Live Windows Kernel Execution:** `False`
 
@@ -22,11 +22,11 @@
 
 | Scope | CVE | Observed Version / Build | Required Baseline | Status | Confidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `local_host` | `CVE-2026-85046` | `144.0.7559.97` | `152.0.7977.82` | **outdated_below_verified_baseline** | High confidence |
-| `local_host` | `CVE-2026-87491` | `144.0.7559.97` | `153.0.8010.36` | **outdated_below_verified_baseline** | High confidence |
+| `local_host` | `CVE-2026-85046` | `144.0.7559.97` | `152.0.7977.83` | **outdated_below_verified_baseline** | High confidence |
+| `local_host` | `CVE-2026-87491` | `144.0.7559.97` | `153.0.8010.37` | **outdated_below_verified_baseline** | High confidence |
 | `local_host` | `CVE-2026-85880` | `Darwin 27.2.1` | `September 2026 Windows Cumulative Update` | **not_applicable_host_os** | High confidence |
-| `offline_windows_inventory` | `CVE-2026-85046` | `152.0.7977.60` | `152.0.7977.82` | **outdated_below_verified_baseline** | High confidence |
-| `offline_windows_inventory` | `CVE-2026-87491` | `152.0.7977.60` | `153.0.8010.36` | **outdated_below_verified_baseline** | High confidence |
+| `offline_windows_inventory` | `CVE-2026-85046` | `152.0.7977.60` | `152.0.7977.83` | **outdated_below_verified_baseline** | High confidence |
+| `offline_windows_inventory` | `CVE-2026-87491` | `152.0.7977.60` | `153.0.8010.37` | **outdated_below_verified_baseline** | High confidence |
 | `offline_windows_inventory` | `CVE-2026-85880` | `build=22000, kbs=['KB5041585']` | `September 2026 Cumulative Update (MSRC CVE-2026-85880)` | **unknown_requires_kb_verification** | Low confidence |
 
 ### Three-CVE Chain Version Intersection
@@ -36,15 +36,15 @@
 | `local_host` | `outdated_below_verified_baseline` | `outdated_below_verified_baseline` | `not_applicable_host_os` | **partial_browser_exposure_non_windows_host** | High confidence |
 | `offline_windows_inventory` | `outdated_below_verified_baseline` | `outdated_below_verified_baseline` | `unknown_requires_kb_verification` | **browser_stages_outdated_kernel_kb_unverified** | Low confidence |
 
-- **`local_host` Intersection Rationale:** One or more Chromium V8 baselines are outdated on this host, but full BlueMoon browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS.
+- **`local_host` Intersection Rationale:** One or more Chromium V8 baselines are outdated or below the platform target on this host, but full BlueMoon browser-to-Windows ALPC kernel escalation (CVE-2026-85880) is inapplicable on a non-Windows OS.
 - **`offline_windows_inventory` Intersection Rationale:** Browser is below both V8 baselines (CVE-2026-85046 and CVE-2026-87491), but Windows ALPC patch status (CVE-2026-85880) cannot be confirmed from build number alone without KB/UBR verification.
 
 ### Per-CVE Assessment Notes & Limitations
-- **`local_host` / `CVE-2026-85046`:** Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).
-- **`local_host` / `CVE-2026-87491`:** Observed Google Chrome 144.0.7559.97 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).
+- **`local_host` / `CVE-2026-85046`:** Observed Google Chrome 144.0.7559.97 on Darwin is older than verified fixed release 152.0.7977.82 (platform target 152.0.7977.83, 2026-09-03).
+- **`local_host` / `CVE-2026-87491`:** Observed Google Chrome 144.0.7559.97 on Darwin is older than verified fixed release 153.0.8010.36 (platform target 153.0.8010.37, 2026-09-08).
 - **`local_host` / `CVE-2026-85880`:** Local host runs Darwin; Windows ALPC kernel vulnerability CVE-2026-85880 applies only to Microsoft Windows systems.
-- **`offline_windows_inventory` / `CVE-2026-85046`:** Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 152.0.7977.82 (2026-09-03).
-- **`offline_windows_inventory` / `CVE-2026-87491`:** Observed Google Chrome 152.0.7977.60 is older than verified minimum fixed release 153.0.8010.36 (2026-09-08).
+- **`offline_windows_inventory` / `CVE-2026-85046`:** Observed Google Chrome 152.0.7977.60 on Windows is older than verified fixed release 152.0.7977.82 (platform target 152.0.7977.83, 2026-09-03).
+- **`offline_windows_inventory` / `CVE-2026-87491`:** Observed Google Chrome 152.0.7977.60 on Windows is older than verified fixed release 153.0.8010.36 (platform target 153.0.8010.37, 2026-09-08).
 - **`offline_windows_inventory` / `CVE-2026-85880`:** Windows build '22000' (version '10.0.22000') has no matching September 2026 KB in recent_hotfixes (['KB5041585']). Because cumulative updates may be superseded by newer rollups and OS build numbers alone cannot prove missing patches, manual UBR/KB verification against MSRC CVE-2026-85880 is required.
 - *Limitation:* Read-only version comparison inspects file metadata and configured vendor baselines; it does not test binary exploitability.
 - *Limitation:* Full exploit-chain exposure requires the intersection of unpatched states across all three CVEs simultaneously.
@@ -147,7 +147,7 @@
 
 | ID | Artifact | Classification | Meaning | Size (B) | SHA-256 |
 | :--- | :--- | :---: | :--- | ---: | :--- |
-| `EVID-001` | `config/patch_baselines.json` | `A` | Directly verified evidence | 4340 | `dbae810ef8bef339e4f56fccf99b7984cf74b01e5e47169e82bc2879c64f63d3` |
+| `EVID-001` | `config/patch_baselines.json` | `A` | Directly verified evidence | 4734 | `bf58486d36a853c307ba6aafbfeb8e9cfcfc444f9a816bea941c5c762a80cdb9` |
 | `EVID-002` | `config/detection_rules.json` | `C` | Technical inference | 8277 | `5aec4034674262a4c76be10bd6cd27e7e48d04d97a212d30871f89431ca670e8` |
 | `EVID-003` | `fixtures/synthetic_windows_inventory.json` | `B` | Independently corroborated evidence | 699 | `6e8e3292d434032232f5a01d700a9727b63a29505199cb382c30d81fbb045a7b` |
 | `EVID-004` | `fixtures/synthetic_events.json` | `B` | Independently corroborated evidence | 3979 | `8362ce657efadf409d142947ed617e5b3e5085de87149d41acb14b86d91b4f72` |
